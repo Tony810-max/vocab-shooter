@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
+import Link from "next/link";
+import "./globals.css";
+import JsonLd from "@/components/JsonLd";
+import SiteHeader from "@/components/SiteHeader";
+import { hasRealClientId } from "@/lib/ads-config";
+import { OG_IMAGE, webApplicationJsonLd } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site";
+
+// Font tiếng Việt (next/font, display:swap): tải ở build-time, không <link> ngoài.
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "700", "800"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Vocab Shooter — Xạ thủ bắn từ vựng",
+    template: "%s | Vocab Shooter — Xạ thủ bắn từ vựng",
+  },
+  description:
+    "Vocab Shooter — Xạ thủ bắn từ vựng: game gõ từ tiếng Anh dưới đáy biển. Nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 vui như chơi game, miễn phí.",
+  keywords: [
+    "vocab shooter",
+    "học từ vựng tiếng anh",
+    "game học tiếng anh",
+    "từ vựng A1 A2 B1 B2",
+    "typing game",
+    "game gõ phím",
+    "luyện từ vựng",
+    "học tiếng anh qua game",
+  ],
+  robots: { index: true, follow: true },
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    url: SITE_URL,
+    siteName: "Vocab Shooter",
+    title: "Vocab Shooter — Xạ thủ bắn từ vựng",
+    description:
+      "Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 miễn phí.",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vocab Shooter — Xạ thủ bắn từ vựng",
+    description:
+      "Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 miễn phí.",
+    images: [OG_IMAGE.url],
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="vi">
+      <head>
+        {/* Preconnect AdSense chỉ khi đã cấu hình Publisher ID thật. */}
+        {hasRealClientId() && (
+          <>
+            <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
+            <link rel="preconnect" href="https://googleads.g.doubleclick.net" />
+          </>
+        )}
+      </head>
+      <body className={beVietnamPro.className}>
+        <JsonLd data={webApplicationJsonLd()} />
+        <SiteHeader />
+
+        <main>{children}</main>
+
+        <footer className="site-footer">
+          <nav className="footer-nav" aria-label="Điều hướng chính">
+            <Link href="/">Trang chủ</Link>
+            <Link href="/tu-vung">Từ vựng A1–B2</Link>
+            <Link href="/cach-choi">Cách chơi</Link>
+            <Link href="/privacy">Chính sách bảo mật</Link>
+          </nav>
+          <p>
+            Vocab Shooter — game luyện từ vựng tiếng Anh qua gõ phím. Lấy cảm hứng từ video Bvocab
+            trên TikTok.
+          </p>
+          <p>
+            <Link href="/privacy">Chính sách bảo mật / Privacy Policy</Link>
+            {" • "}
+            <a href="https://github.com/Tony810-max/vocab-shooter">Mã nguồn trên GitHub</a>
+          </p>
+        </footer>
+      </body>
+    </html>
+  );
+}

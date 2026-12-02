@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import JsonLd from "@/components/JsonLd";
+import WordCard from "@/components/WordCard";
+import { breadcrumbJsonLd, definedTermJsonLd, pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site";
+import { VOCAB, getRelatedWords, getWordBySlug, wordSlug } from "@/lib/vocab";
+
+export function generateStaticParams() {
+  return VOCAB.map((w) => ({
+    level: w.level.toLowerCase(),
+    word: wordSlug(w.word),
+  }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ level: string; word: string }>;
+}): Promise<Metadata> {
+  const { level, word: slug } = await params;
+  const w = getWordBySlug(level, slug);
+  if (!w) return {};
+  return pageMetadata({
+    title: `${w.word} — nghĩa tiếng Việt, ví dụ`,
+    description: `${w.word} nghĩa là “${w.meaning}”. Ví dụ: ${w.example} Từ vựng ${w.level} trong game Vocab Shooter — chơi ngay từ này trong game!`,
+    keywords: [w.word, `từ vựng ${w.level.toLowerCase()}`, "nghĩa tiếng việt", "học từ vựng"],
+    canonical: `/tu-vung/${w.level.toLowerCase()}/${wordSlug(w.word)}`,
+  });
+}
+
+export default async function WordPage({
+  params,
+}: {
+  params: Promise<{ level: string; word: string }>;
+}) {
+  const { level, word: slug } = await params;
+  const w = getWordBySlug(level, slug);
+  if (!w) notFound();
+  const related = getRelatedWords(w, 6);
+  const levelUrl = `${SITE_URL}/tu-vung/${w.level.toLowerCase()}`;
+  const wordUrl = `${levelUrl}/${wordSlug(w.word)}`;
+
+  return (
+    <>
+      <div className="page-head">
+        <Breadcrumbs
+          items={[
+            { name: "Trang chủ", href: "/" },
+            { name: "Từ vựng", href: "/tu-vung" },
+            { name: w.level, href: `/tu-vung/${w.level.toLowerCase()}` },
+            { name: w.word },
+          ]}
+        />
+      </div>
+
+      <section className="seo-section">
+        <WordCard word={w} />
+
+        <h2>Từ cùng trình độ {w.level}</h2>
+        <ul className="word-list">
+          {related.map((r) => (
+            <li key={r.word}>
+              <Link href={`/tu-vung/${r.level.toLowerCase()}/${wordSlug(r.word)}`}>{r.word}</Link>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link href={`/tu-vung/${w.level.toLowerCase()}`}>Xem tất cả 30 từ {w.level}</Link> •{" "}
+          <Link href="/tu-vung">Tất cả 120 từ</Link> • <Link href="/">Chơi game</Link>
+        </p>
+      </section>
+
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Trang chủ", url: SITE_URL },
+          { name: "Từ vựng", url: `${SITE_URL}/tu-vung` },
+          { name: `Từ vựng ${w.level}`, url: levelUrl },
+          { name: w.word, url: wordUrl },
+        ])}
+      />
+      <JsonLd data={definedTermJsonLd(w)} />
+    </>
+  );
+}
