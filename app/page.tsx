@@ -83,10 +83,10 @@ export default function HomePage() {
           cost a heart, but a fish that escapes costs 1 heart. Catch 8 fish to level up.
         </p>
         <p>
-          Phím tắt: <b>Esc</b> tạm dừng / chơi tiếp • <b>Enter</b> bắt đầu / chơi lại. Chữ{" "}
-          <b>P</b> và <b>M</b> trong từ vẫn gõ bình thường (không còn pause/mute oan). Trên điện
-          thoại: chạm vào game để mở bàn phím ảo. Nút <b>Toàn màn hình</b> giúp chơi tập trung
-          (quảng cáo sẽ ẩn khi toàn màn hình), nút <b>Phóng to</b> mở rộng khung game.
+          Phím tắt: <b>Esc</b> tạm dừng / chơi tiếp • <b>Enter</b> bắt đầu / chơi lại. Chữ <b>P</b>{" "}
+          và <b>M</b> trong từ vẫn gõ bình thường (không còn pause/mute oan). Trên điện thoại: chạm
+          vào game để mở bàn phím ảo. Nút <b>Toàn màn hình</b> giúp chơi tập trung (quảng cáo sẽ ẩn
+          khi toàn màn hình), nút <b>Phóng to</b> mở rộng khung game.
         </p>
         <p>
           Xem hướng dẫn đầy đủ tại trang <Link href="/cach-choi">Cách chơi</Link>.
@@ -108,7 +108,8 @@ export default function HomePage() {
             <b>Combo x5, lên level, kỷ lục cá nhân</b> — càng chơi càng gây nghiện, càng nhớ từ lâu.
           </li>
           <li>
-            <b>Từ bị thoát được liệt kê cuối game</b> để ôn lại ngay — sai đâu học đó.
+            <b>Từ đúng và từ bị thoát đều được liệt kê cuối game</b> kèm nghĩa để ôn lại ngay — sai
+            đâu học đó.
           </li>
           <li>
             <b>Chơi mọi nơi:</b> máy tính và điện thoại, không cần cài đặt, không cần đăng nhập.

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { getWordPool, type Level, type Topic, type VocabWord } from "@/lib/vocab";
+import AdSlot from "@/components/AdSlot";
+import { getWordPool, wordSlug, type Level, type Topic, type VocabWord } from "@/lib/vocab";
 
 // ---------- Hằng số (giữ nguyên từ game.js gốc) ----------
 const W = 960;
@@ -9,6 +11,7 @@ const H = 540;
 const START_HEARTS = 5;
 const CATCHES_PER_LEVEL = 8;
 const BASE_SCORE = 10;
+const BULLET_SPEED = 950; // Đạn bay nhanh để chạm cá gần như ngay sau khi gõ
 const FISH_COLORS = ["#ff9f43", "#ff6b81", "#feca57", "#48dbfb", "#a29bfe", "#1dd1a1", "#ff7f50"];
 
 type Screen = "menu" | "playing" | "paused" | "over";
@@ -24,12 +27,14 @@ interface Fish {
   size: number;
   bob: number;
   shake: number;
+  flash: number; // 1 -> 0: chớp sáng khi đạn chạm cá
 }
+// Đạn bám theo (homing): giữ tham chiếu tới con cá, KHÔNG giữ tọa độ cố định —
+// cá vẫn bơi nên tọa độ chụp lúc gõ sẽ lỗi thời và đạn bay xuyên qua cá.
 interface Bullet {
   x: number;
   y: number;
-  tx: number;
-  ty: number;
+  target: Fish | null;
   speed: number;
 }
 interface Particle {
@@ -78,6 +83,7 @@ interface FinalStats {
   bestCombo: number;
   wpm: number;
   accuracy: number;
+  correct: VocabWord[];
   missed: VocabWord[];
 }
 
@@ -131,6 +137,7 @@ export default function VocabGame({
     elapsedMs: 0,
     target: null as Fish | null,
     missedWords: [] as VocabWord[],
+    caughtWords: [] as VocabWord[],
     spawnTimer: 0,
     wordPool: [] as VocabWord[],
     poolIndex: 0,
@@ -276,6 +283,7 @@ export default function VocabGame({
       size: 0.9 + Math.random() * 0.35,
       bob: Math.random() * Math.PI * 2,
       shake: 0,
+      flash: 0,
     });
   };
 
@@ -296,6 +304,7 @@ export default function VocabGame({
       f.bob += dt * 2;
       f.y = f.baseY + Math.sin(f.bob) * 8;
       if (f.shake > 0) f.shake -= dt * 10;
+      if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 3);
       if (f.x < -110) {
         if (s.target === f) s.target = null;
         s.missedWords.push(f.vocab);
@@ -311,12 +320,43 @@ export default function VocabGame({
       }
     }
 
+    // Đạn bám theo (homing): mỗi frame ngắm lại vị trí HIỆN TẠI của con cá.
+    // Cá đã bị bắt / thoát thì đạn vỡ thành bong bóng nhỏ, không bay tới điểm cũ.
     for (let i = s.bullets.length - 1; i >= 0; i--) {
       const b = s.bullets[i];
-      const dx = b.tx - b.x,
-        dy = b.ty - b.y,
+      const target = b.target;
+      if (!target || !s.fishes.includes(target)) {
+        s.particles.push({
+          x: b.x,
+          y: b.y,
+          vx: 0,
+          vy: -30,
+          life: 0.35,
+          color: "#bfe9ff",
+          size: 3,
+        });
+        s.bullets.splice(i, 1);
+        continue;
+      }
+      const dx = target.x - b.x,
+        dy = target.y - b.y,
         d = Math.hypot(dx, dy);
-      if (d < 14) {
+      if (d < 16) {
+        // Đạn chạm cá: tia nước nhỏ + chớp sáng trên cá (phản hồi nhìn thấy được).
+        for (let k = 0; k < 4; k++) {
+          const a = Math.random() * Math.PI * 2,
+            sp = 50 + Math.random() * 90;
+          s.particles.push({
+            x: target.x,
+            y: target.y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 30,
+            life: 0.3 + Math.random() * 0.2,
+            color: k % 2 ? "#ffffff" : "#7dd3fc",
+            size: 2 + Math.random() * 2.5,
+          });
+        }
+        target.flash = 1;
         s.bullets.splice(i, 1);
         continue;
       }
@@ -388,6 +428,19 @@ export default function VocabGame({
 
     ctx.save();
     ctx.translate(x, y);
+    // Chớp sáng khi đạn vừa chạm cá.
+    if (f.flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = f.flash;
+      ctx.shadowColor = "#ffffff";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 38 * sz, 24 * sz, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.fillStyle = f.color;
     ctx.beginPath();
     ctx.ellipse(0, 0, 34 * sz, 20 * sz, 0, 0, Math.PI * 2);
@@ -435,6 +488,15 @@ export default function VocabGame({
       ctx.ellipse(x, y, 52 * sz, 34 * sz, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      // Mũi tên nhỏ phía trên nhãn nghĩa của cá đang nhắm — nhận ra mục tiêu
+      // ngay cả khi chữ đã gõ xong gần hết.
+      ctx.fillStyle = "#ffe14d";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 66 * sz);
+      ctx.lineTo(x - 7, y - 76 * sz);
+      ctx.lineTo(x + 7, y - 76 * sz);
+      ctx.closePath();
+      ctx.fill();
     }
   };
 
@@ -551,6 +613,19 @@ export default function VocabGame({
       ctx.stroke();
     }
 
+    // Đường ngắm mờ từ bạch tuộc tới cá đang nhắm (chỉ khi đang gõ dở một từ).
+    if (s.target && screenRef.current === "playing") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,225,77,0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 7]);
+      ctx.beginPath();
+      ctx.moveTo(s.shooter.x + 30, s.shooter.y - 30);
+      ctx.lineTo(s.target.x, s.target.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const f of s.fishes) drawFish(ctx, f);
 
     for (const b of s.bullets) {
@@ -615,9 +690,8 @@ export default function VocabGame({
       s.bullets.push({
         x: s.shooter.x + 30,
         y: s.shooter.y - 30,
-        tx: s.target.x,
-        ty: s.target.y,
-        speed: 700,
+        target: s.target,
+        speed: BULLET_SPEED,
       });
       if (s.target.typed >= word.length) catchFish(s.target);
     } else {
@@ -632,6 +706,7 @@ export default function VocabGame({
     const s = g.current;
     const idx = s.fishes.indexOf(f);
     if (idx >= 0) s.fishes.splice(idx, 1);
+    s.caughtWords.push(f.vocab);
     s.combo++;
     s.bestCombo = Math.max(s.bestCombo, s.combo);
     const mult = Math.min(s.combo, 5);
@@ -688,6 +763,7 @@ export default function VocabGame({
     s.particles = [];
     s.popups = [];
     s.missedWords = [];
+    s.caughtWords = [];
     s.score = 0;
     s.level = 1;
     s.hearts = START_HEARTS;
@@ -724,6 +800,14 @@ export default function VocabGame({
         uniq.push(v);
       }
     }
+    const uniqCaught: VocabWord[] = [];
+    const seenCaught = new Set<string>();
+    for (const v of s.caughtWords) {
+      if (!seenCaught.has(v.word)) {
+        seenCaught.add(v.word);
+        uniqCaught.push(v);
+      }
+    }
     setFinalStats({
       score: s.score,
       best: bestScore,
@@ -731,6 +815,7 @@ export default function VocabGame({
       bestCombo: s.bestCombo,
       wpm: wpm(),
       accuracy: accuracy(),
+      correct: uniqCaught,
       missed: uniq,
     });
     inputRef.current?.blur();
@@ -985,43 +1070,89 @@ export default function VocabGame({
         )}
 
         {screen === "over" && finalStats && (
-          <div className="overlay">
-            <h2>🎮 Hết game!</h2>
-            <div className="stats">
-              <p>
-                ⭐ Điểm: <b>{finalStats.score}</b> &nbsp;•&nbsp; 🏆 Kỷ lục: <b>{finalStats.best}</b>
-              </p>
-              <p>
-                🏆 Level đạt: <b>{finalStats.level}</b> &nbsp;•&nbsp; 🔥 Combo cao nhất:{" "}
-                <b>{finalStats.bestCombo}</b>
-              </p>
-              <p>
-                ⌨️ Tốc độ gõ: <b>{finalStats.wpm}</b> WPM &nbsp;•&nbsp; 🎯 Chính xác:{" "}
-                <b>{finalStats.accuracy}%</b>
-              </p>
+          <div className="overlay overlay-game-over">
+            <div
+              className="game-over-card"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Kết quả game"
+            >
+              <h2>🎮 Hết game!</h2>
+              <div className="go-stats">
+                <div>
+                  <span>⭐ Điểm</span>
+                  <b>{finalStats.score}</b>
+                </div>
+                <div>
+                  <span>🏆 Kỷ lục</span>
+                  <b>{finalStats.best}</b>
+                </div>
+                <div>
+                  <span>🎯 Level</span>
+                  <b>{finalStats.level}</b>
+                </div>
+                <div>
+                  <span>🔥 Combo cao nhất</span>
+                  <b>x{Math.min(finalStats.bestCombo, 5)}</b>
+                </div>
+                <div>
+                  <span>⌨️ Tốc độ gõ</span>
+                  <b>{finalStats.wpm} WPM</b>
+                </div>
+                <div>
+                  <span>🎯 Chính xác</span>
+                  <b>{finalStats.accuracy}%</b>
+                </div>
+              </div>
+              <div className="go-lists">
+                <section>
+                  <h3>✅ Từ đã bắt đúng ({finalStats.correct.length})</h3>
+                  {finalStats.correct.length === 0 ? (
+                    <p className="go-empty">Chưa bắt được từ nào — chơi lại nhé!</p>
+                  ) : (
+                    <ul className="go-word-list">
+                      {finalStats.correct.map((v) => (
+                        <li key={v.word}>
+                          <Link href={`/tu-vung/${v.level.toLowerCase()}/${wordSlug(v.word)}`}>
+                            <b>{v.word}</b> — {v.meaning}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                <section>
+                  <h3>❌ Từ bị bỏ lỡ ({finalStats.missed.length})</h3>
+                  {finalStats.missed.length === 0 ? (
+                    <p className="go-empty">Không có từ nào bị thoát. Xuất sắc! 🎉</p>
+                  ) : (
+                    <ul className="go-word-list">
+                      {finalStats.missed.map((v) => (
+                        <li key={v.word}>
+                          <Link href={`/tu-vung/${v.level.toLowerCase()}/${wordSlug(v.word)}`}>
+                            <b>{v.word}</b> — {v.meaning}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+              <p className="go-hint">Bấm vào một từ để xem nghĩa đầy đủ và ví dụ.</p>
+              <button className="btn btn-big" type="button" onClick={startGame}>
+                ↻ Chơi lại
+              </button>
             </div>
-            <h3>📚 Từ bị thoát — ôn lại nhé:</h3>
-            {finalStats.missed.length === 0 ? (
-              <ul className="missed-list">
-                <li>Không có từ nào bị thoát. Xuất sắc! 🎉</li>
-              </ul>
-            ) : (
-              <ul className="missed-list">
-                {finalStats.missed.map((v) => (
-                  <li key={v.word}>
-                    <b>{v.word}</b> — {v.meaning}
-                    <br />
-                    <i>{v.example}</i>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button className="btn btn-big" type="button" onClick={startGame}>
-              ↻ Chơi lại
-            </button>
           </div>
         )}
       </div>
+
+      {/* Quảng cáo NGAY DƯỚI popup kết thúc (ngoài thẻ popup, không trong canvas). */}
+      {screen === "over" && !isFullscreen && !enlarged && (
+        <div className="game-over-ad" aria-label="Quảng cáo">
+          <AdSlot slot="gameOverBanner" />
+        </div>
+      )}
 
       <div className="mobile-target">{hud.targetText}</div>
     </section>

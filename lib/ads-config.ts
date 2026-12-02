@@ -8,6 +8,8 @@ export const AD_SLOTS = {
   bottomBanner: process.env.NEXT_PUBLIC_AD_SLOT_BOTTOM_BANNER || "0000000000",
   leftRail: process.env.NEXT_PUBLIC_AD_SLOT_LEFT_RAIL || "0000000000",
   rightRail: process.env.NEXT_PUBLIC_AD_SLOT_RIGHT_RAIL || "0000000000",
+  // Banner ngay dưới popup kết thúc game (ngoài popup, không trong game).
+  gameOverBanner: process.env.NEXT_PUBLIC_AD_SLOT_GAME_OVER_BANNER || "0000000000",
 } as const;
 
 export type AdSlotName = keyof typeof AD_SLOTS;

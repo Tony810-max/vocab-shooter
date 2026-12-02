@@ -45,8 +45,9 @@ export default function HowToPlayPage() {
             Bắt đủ <b>8 cá</b> lên 1 level: cá bơi nhanh hơn, từ dài hơn.
           </li>
           <li>
-            Màn hình kết thúc hiển thị điểm, WPM, độ chính xác, kỷ lục và{" "}
-            <b>danh sách từ bị thoát</b> để ôn lại.
+            Màn hình kết thúc hiển thị điểm, WPM, độ chính xác, kỷ lục và hai danh sách:{" "}
+            <b>từ đã bắt đúng</b> và <b>từ bị bỏ lỡ</b> — mỗi từ kèm nghĩa tiếng Việt, bấm vào để
+            xem trang từ chi tiết.
           </li>
         </ol>
 

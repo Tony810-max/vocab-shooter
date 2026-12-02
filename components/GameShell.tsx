@@ -14,8 +14,8 @@ const VocabGame = dynamic(() => import("@/components/VocabGame"), { ssr: false }
 /**
  * Khu vực chơi game + quảng cáo XUNG QUANH game.
  *
- * - Quảng cáo chỉ nằm quanh game (banner trên/dưới, rail trái/phải),
- *   KHÔNG có quảng cáo trong game hay màn hình game-over.
+ * - Quảng cáo chỉ nằm quanh game (banner trên/dưới, rail trái/phải) và ngay
+ *   DƯỚI popup kết thúc game. KHÔNG có quảng cáo trong game hay trong popup.
  * - Rail trái/phải chỉ hiện trên màn hình rộng (min-width 1280px, xem globals.css).
  * - Toàn màn hình (Fullscreen API) hoặc chế độ Phóng to sẽ ẨN toàn bộ quảng cáo
  *   qua state — vì các khung quảng cáo nằm ngoài phần tử fullscreen nên không

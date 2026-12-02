@@ -18,7 +18,8 @@ giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
   ví dụ mà không cần chạy JavaScript.
 - **Trang riêng cho mỗi từ:** ví dụ `/tu-vung/b1/register` — có nghĩa, ví dụ, từ liên quan và
   nút "Chơi từ này trong game" (mở game với đúng từ đó là con cá đầu tiên).
-- **Quảng cáo quanh game, không trong game:** 4 vị trí (banner trên/dưới, rail trái/phải).
+- **Quảng cáo quanh game, không trong game:** 5 vị trí (banner trên/dưới, rail trái/phải,
+  banner ngay dưới popup kết thúc game).
   Toàn màn hình hoặc Phóng to sẽ ẩn toàn bộ quảng cáo.
 - **Nhanh hơn:** game tải lười (không chặn first paint), quảng cáo chỉ tải khi cuộn tới gần,
   font tiếng Việt tự host (Be Vietnam Pro, `display: swap`).
@@ -34,7 +35,7 @@ giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
    (bắt đầu với 5 tim), combo reset. Hết tim là hết game.
 6. Bắt đủ **8 cá** lên 1 level: cá bơi nhanh hơn, từ dài hơn.
 7. Màn hình kết thúc hiển thị điểm, WPM, độ chính xác, kỷ lục (lưu trên trình duyệt) và
-   **danh sách từ bị thoát** để ôn lại.
+   hai danh sách **từ đã bắt đúng** và **từ bị thoát** — mỗi từ kèm nghĩa tiếng Việt.
 
 **Phím tắt:** `Esc` tạm dừng / chơi tiếp • `Enter` bắt đầu/chơi lại. Chữ `P` và `M` trong từ vẫn gõ bình thường (không còn pause/mute oan khi gõ từ có P/M như apple, moon).
 **Trên điện thoại:** chạm vào game để mở bàn phím ảo; từ đang nhắm hiển thị to ở phía dưới.
@@ -93,21 +94,22 @@ Game sẽ chạy tại `https://<tên-tài-khoản>.github.io/vocab-shooter/`.
 
 Quảng cáo chỉ hiển thị **xung quanh khu vực game, không có trong game**:
 
-| Vị trí                     | Biến môi trường                     | Hiển thị                    |
-| -------------------------- | ----------------------------------- | --------------------------- |
-| Banner trên game           | `NEXT_PUBLIC_AD_SLOT_TOP_BANNER`    | Mọi màn hình                |
-| Banner dưới game           | `NEXT_PUBLIC_AD_SLOT_BOTTOM_BANNER` | Mọi màn hình                |
-| Rail trái (dọc, cạnh game) | `NEXT_PUBLIC_AD_SLOT_LEFT_RAIL`     | Chỉ màn hình rộng (≥1280px) |
-| Rail phải (dọc, cạnh game) | `NEXT_PUBLIC_AD_SLOT_RIGHT_RAIL`    | Chỉ màn hình rộng (≥1280px) |
+| Vị trí                     | Biến môi trường                        | Hiển thị                    |
+| -------------------------- | -------------------------------------- | --------------------------- |
+| Banner trên game           | `NEXT_PUBLIC_AD_SLOT_TOP_BANNER`       | Mọi màn hình                |
+| Banner dưới game           | `NEXT_PUBLIC_AD_SLOT_BOTTOM_BANNER`    | Mọi màn hình                |
+| Rail trái (dọc, cạnh game) | `NEXT_PUBLIC_AD_SLOT_LEFT_RAIL`        | Chỉ màn hình rộng (≥1280px) |
+| Rail phải (dọc, cạnh game) | `NEXT_PUBLIC_AD_SLOT_RIGHT_RAIL`       | Chỉ màn hình rộng (≥1280px) |
+| Banner dưới popup kết thúc | `NEXT_PUBLIC_AD_SLOT_GAME_OVER_BANNER` | Khi game kết thúc           |
 
 1. **Tạo tài khoản AdSense** tại https://adsense.google.com và lấy **Publisher ID**
    (dạng `ca-pub-1234567890123456`).
 2. Đặt biến môi trường (Vercel: Settings → Environment Variables; local: tạo file `.env.local`
    từ `.env.example`):
    - `NEXT_PUBLIC_ADSENSE_CLIENT_ID=ca-pub-...`
-   - 4 biến `NEXT_PUBLIC_AD_SLOT_*` ở bảng trên (mã slot chỉ gồm chữ số).
+   - 5 biến `NEXT_PUBLIC_AD_SLOT_*` ở bảng trên (mã slot chỉ gồm chữ số).
    - Thay `pub-XXXXXXXXXXXXXXXX` trong `public/ads.txt` bằng `pub-<số ID của bạn>`.
-3. **Tạo 4 ad unit** trong AdSense (Display ads) cho 4 vị trí trên, copy mã slot.
+3. **Tạo 5 ad unit** trong AdSense (Display ads) cho 5 vị trí trên, copy mã slot.
 4. **Deploy lên domain thật**, rồi vào AdSense → **Sites → Add site**, thêm domain và chờ
    Google duyệt (thường vài ngày). Nhớ `ads.txt` đã nằm trong `public/` nên deploy cùng site.
 5. Sau khi được duyệt, quảng cáo sẽ tự hiển thị — không cần sửa thêm code.
@@ -136,7 +138,7 @@ vocab-shooter/
 │   └── robots.ts             # Robots: allow all + trỏ sitemap
 ├── components/
 │   ├── VocabGame.tsx         # Game canvas (client, tải lười ssr:false)
-│   ├── GameShell.tsx         # Khung game + 4 vị trí quảng cáo + fullscreen/phóng to
+│   ├── GameShell.tsx         # Khung game + 5 vị trí quảng cáo + fullscreen/phóng to
 │   ├── AdSlot.tsx            # Một vị trí quảng cáo AdSense (lazy theo viewport)
 │   ├── WordCard.tsx          # Thẻ chi tiết một từ vựng
 │   ├── Breadcrumbs.tsx       # Breadcrumb nav (semantic)

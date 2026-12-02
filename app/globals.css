@@ -201,6 +201,103 @@ body {
   color: #bfe9ff;
 }
 
+/* Popup kết thúc game: thẻ modal giữa, nền mờ phía sau */
+.overlay-game-over {
+  padding: 12px;
+}
+.game-over-card {
+  width: 100%;
+  max-width: 660px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: #0a4a78;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  padding: 18px 20px;
+  text-align: center;
+}
+.game-over-card h2 {
+  margin: 0 0 12px;
+}
+.go-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.go-stats div {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 8px 6px;
+}
+.go-stats span {
+  display: block;
+  font-size: 0.8rem;
+  color: #bfe9ff;
+}
+.go-stats b {
+  font-size: 1.15rem;
+  color: #ffe14d;
+}
+.go-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  text-align: left;
+}
+.go-lists h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.go-word-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  max-height: 140px;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+.go-word-list li {
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.go-word-list a {
+  color: #fff;
+  text-decoration: none;
+}
+.go-word-list a:hover {
+  color: #ffe14d;
+  text-decoration: underline;
+}
+.go-empty {
+  color: #bfe9ff;
+  font-size: 0.95rem;
+  margin: 0;
+  padding: 8px 0;
+}
+.go-hint {
+  color: #bfe9ff;
+  font-size: 0.85rem;
+  margin: 10px 0 4px;
+}
+/* Quảng cáo ngay dưới popup kết thúc (ngoài popup, không trong canvas) */
+.game-over-ad {
+  margin-top: 10px;
+}
+.game-over-ad .ad-slot {
+  margin: 0 auto;
+}
+@media (max-width: 640px) {
+  .go-lists {
+    grid-template-columns: 1fr;
+  }
+  .go-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Nút */
 .btn {
   cursor: pointer;
