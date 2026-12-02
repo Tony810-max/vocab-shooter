@@ -1,0 +1,8 @@
+# prettier: bỏ qua build output, deps, file nhị phân và lockfile
+node_modules
+.next
+out
+package-lock.json
+public/*.png
+public/*.txt
+*.log
