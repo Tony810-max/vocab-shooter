@@ -254,8 +254,8 @@ body {
   list-style: none;
   margin: 0;
   padding: 8px 12px;
-  max-height: 140px;
-  overflow-y: auto;
+  /* Không giới hạn chiều cao riêng: danh sách dài bao nhiêu hiện bấy nhiêu,
+     chỉ thẻ popup cuộn (một thanh cuộn duy nhất, không còn cuộn lồng nhau). */
   background: rgba(255, 255, 255, 0.08);
   border-radius: 10px;
 }
@@ -264,12 +264,14 @@ body {
   line-height: 1.45;
 }
 .go-word-list a {
-  color: #fff;
-  text-decoration: none;
+  /* Link phải nhìn là link được (gạch chân + màu nhạt): trước đây chữ trắng
+     không gạch chân nên không ai biết bấm được, phải ghi thêm dòng hướng dẫn. */
+  color: #cfeeff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .go-word-list a:hover {
   color: #ffe14d;
-  text-decoration: underline;
 }
 .go-empty {
   color: #bfe9ff;
@@ -277,14 +279,9 @@ body {
   margin: 0;
   padding: 8px 0;
 }
-.go-hint {
-  color: #bfe9ff;
-  font-size: 0.85rem;
-  margin: 10px 0 4px;
-}
-/* Quảng cáo ngay dưới popup kết thúc (ngoài popup, không trong canvas) */
+/* Quảng cáo ngay dưới nút Chơi lại, bên trong popup kết thúc */
 .game-over-ad {
-  margin-top: 10px;
+  margin-top: 14px;
 }
 .game-over-ad .ad-slot {
   margin: 0 auto;

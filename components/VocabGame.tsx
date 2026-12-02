@@ -1197,7 +1197,6 @@ export default function VocabGame({
                   )}
                 </section>
               </div>
-              <p className="go-hint">Bấm vào một từ để xem nghĩa đầy đủ và ví dụ.</p>
               {saveStatus === "saved" && (
                 <p className="go-save-note">✅ Đã lưu tiến trình vào tài khoản của bạn.</p>
               )}
@@ -1209,24 +1208,25 @@ export default function VocabGame({
               )}
               {saveStatus === "guest" && (
                 <p className="go-save-note">
-                  <Link href="/dang-nhap">Đăng nhập để lưu tiến trình của bạn</Link> — chơi tiếp vẫn
-                  lưu điểm trên trình duyệt.
+                  <Link href="/dang-nhap">Đăng nhập để lưu tiến trình của bạn</Link>
                 </p>
               )}
               <button className="btn btn-big" type="button" onClick={startGame}>
                 ↻ Chơi lại
               </button>
+
+              {/* Quảng cáo NGAY DƯỚI nút Chơi lại, BÊN TRONG popup kết thúc:
+                  trước đây nó nằm ngoài overlay, dưới khu vực game nên phải cuộn
+                  cả trang mới thấy. Giờ nó cuộn cùng popup nên luôn thấy được. */}
+              {!isFullscreen && !enlarged && (
+                <div className="game-over-ad" aria-label="Quảng cáo">
+                  <AdSlot slot="gameOverBanner" />
+                </div>
+              )}
             </div>
           </div>
         )}
       </div>
-
-      {/* Quảng cáo NGAY DƯỚI popup kết thúc (ngoài thẻ popup, không trong canvas). */}
-      {screen === "over" && !isFullscreen && !enlarged && (
-        <div className="game-over-ad" aria-label="Quảng cáo">
-          <AdSlot slot="gameOverBanner" />
-        </div>
-      )}
 
       <div className="mobile-target">{hud.targetText}</div>
     </section>
