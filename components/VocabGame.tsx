@@ -101,6 +101,7 @@ export default function VocabGame({
   initialWord,
   isFullscreen,
   enlarged,
+  isLoggedIn,
   onToggleFullscreen,
   onToggleEnlarge,
 }: {
@@ -108,6 +109,8 @@ export default function VocabGame({
   initialWord?: VocabWord | null;
   isFullscreen: boolean;
   enlarged: boolean;
+  /** User đã đăng nhập (GameShell đọc session 1 lần) — chỉ khi true mới lưu tiến trình. */
+  isLoggedIn?: boolean;
   onToggleFullscreen: () => void;
   onToggleEnlarge: () => void;
 }) {
@@ -163,6 +166,10 @@ export default function VocabGame({
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(0);
   const [finalStats, setFinalStats] = useState<FinalStats | null>(null);
+  // Trạng thái lưu tiến trình cuối ván (chỉ khi đã đăng nhập).
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "failed" | "guest">(
+    "idle",
+  );
   const [levelSel, setLevelSel] = useState<Level>(initialWord?.level ?? "A2");
   const [topicSel, setTopicSel] = useState<Topic | "all">("all");
   const levelSelRef = useRef<Level>(levelSel);
@@ -778,9 +785,52 @@ export default function VocabGame({
     s.startTime = Date.now();
     s.elapsedMs = 0;
     setFinalStats(null);
+    setSaveStatus("idle");
     setScreen("playing");
     updateHUD();
     inputRef.current?.focus();
+  };
+
+  /**
+   * Lưu kết quả ván vừa xong lên Supabase (chỉ khi đã đăng nhập).
+   * Fire-and-forget: lỗi mạng / lỗi server chỉ được console.warn — không
+   * bao giờ làm vỡ popup kết thúc game.
+   */
+  const saveProgress = (stats: {
+    score: number;
+    level: number;
+    wpm: number;
+    accuracy: number;
+    bestCombo: number;
+    correct: VocabWord[];
+    missed: VocabWord[];
+  }) => {
+    if (!isLoggedIn) {
+      setSaveStatus("guest");
+      return;
+    }
+    setSaveStatus("saving");
+    fetch("/api/progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        score: stats.score,
+        level: stats.level,
+        wpm: stats.wpm,
+        accuracy: stats.accuracy,
+        maxCombo: stats.bestCombo,
+        correct: stats.correct.map((v) => ({ word: v.word, meaning: v.meaning })),
+        missed: stats.missed.map((v) => ({ word: v.word, meaning: v.meaning })),
+      }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSaveStatus("saved");
+      })
+      .catch((err) => {
+        console.warn("Không lưu được tiến trình:", err);
+        setSaveStatus("failed");
+      });
   };
 
   const gameOver = () => {
@@ -815,6 +865,15 @@ export default function VocabGame({
       bestCombo: s.bestCombo,
       wpm: wpm(),
       accuracy: accuracy(),
+      correct: uniqCaught,
+      missed: uniq,
+    });
+    saveProgress({
+      score: s.score,
+      level: s.level,
+      wpm: wpm(),
+      accuracy: accuracy(),
+      bestCombo: s.bestCombo,
       correct: uniqCaught,
       missed: uniq,
     });
@@ -1139,6 +1198,21 @@ export default function VocabGame({
                 </section>
               </div>
               <p className="go-hint">Bấm vào một từ để xem nghĩa đầy đủ và ví dụ.</p>
+              {saveStatus === "saved" && (
+                <p className="go-save-note">✅ Đã lưu tiến trình vào tài khoản của bạn.</p>
+              )}
+              {saveStatus === "saving" && <p className="go-save-note">Đang lưu tiến trình…</p>}
+              {saveStatus === "failed" && (
+                <p className="go-save-note">
+                  Không lưu được tiến trình lúc này — điểm vẫn lưu trên trình duyệt.
+                </p>
+              )}
+              {saveStatus === "guest" && (
+                <p className="go-save-note">
+                  <Link href="/dang-nhap">Đăng nhập để lưu tiến trình của bạn</Link> — chơi tiếp vẫn
+                  lưu điểm trên trình duyệt.
+                </p>
+              )}
               <button className="btn btn-big" type="button" onClick={startGame}>
                 ↻ Chơi lại
               </button>

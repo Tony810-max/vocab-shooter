@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Be_Vietnam_Pro } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
-import SiteHeader from "@/components/SiteHeader";
+import SiteHeader, { SiteHeaderFallback } from "@/components/SiteHeader";
 import { hasRealClientId } from "@/lib/ads-config";
 import { OG_IMAGE, webApplicationJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
@@ -68,7 +69,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={beVietnamPro.className}>
         <JsonLd data={webApplicationJsonLd()} />
-        <SiteHeader />
+        {/* Header lấy user ở server (không flash sai trạng thái). Bọc trong
+            Suspense để phần còn lại của trang vẫn pre-render tĩnh được. */}
+        <Suspense fallback={<SiteHeaderFallback />}>
+          <SiteHeader />
+        </Suspense>
 
         <main>{children}</main>
 

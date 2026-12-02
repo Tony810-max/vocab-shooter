@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import AdSlot from "@/components/AdSlot";
+import { createClient } from "@/lib/supabase/client";
 import { getWordBySlug } from "@/lib/vocab";
 
 // Game canvas chỉ chạy ở client: tải lười (ssr:false) để không chặn first paint
@@ -25,6 +26,25 @@ export default function GameShell() {
   const gameWrapRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
+  // Đã đăng nhập hay chưa — đọc session ở client MỘT lần khi mount, chỉ để
+  // game biết có nên lưu tiến trình cuối ván hay không (header vẫn lấy user
+  // ở server, đây không phải nguồn trạng thái đăng nhập của site).
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (alive) setIsLoggedIn(!!data.session);
+      })
+      .catch(() => {
+        /* Supabase chưa cấu hình / lỗi mạng: coi như khách, game vẫn chơi được. */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -64,6 +84,7 @@ export default function GameShell() {
             <GameWithWord
               isFullscreen={isFullscreen}
               enlarged={enlarged}
+              isLoggedIn={isLoggedIn}
               onToggleFullscreen={toggleFullscreen}
               onToggleEnlarge={toggleEnlarge}
             />
@@ -86,6 +107,7 @@ export default function GameShell() {
 function GameWithWord(props: {
   isFullscreen: boolean;
   enlarged: boolean;
+  isLoggedIn: boolean;
   onToggleFullscreen: () => void;
   onToggleEnlarge: () => void;
 }) {

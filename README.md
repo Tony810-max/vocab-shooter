@@ -13,9 +13,10 @@ Vòng lặp đơn giản mà gây nghiện: **nhìn từ → gõ → bắn cá �
 Bản này migrate từ site tĩnh (HTML/CSS/JS thuần) sang **Next.js 15 + App Router + TypeScript**,
 giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
 
-- **SEO thật:** trang chủ + trang từ vựng (120 trang từ, 4 trang level) + trang cách chơi
-  và chính sách bảo mật đều được **pre-render thành HTML tĩnh** — Google đọc được từ, nghĩa,
-  ví dụ mà không cần chạy JavaScript.
+- **SEO thật:** trang từ vựng (120 trang từ, 4 trang level) + trang cách chơi
+  và chính sách bảo mật đều được **pre-render thành HTML tĩnh** (từ bản v2.1, trang
+  chủ và các trang index chuyển sang server-render theo yêu cầu vì header cần
+  đọc session — Google vẫn đọc được nội dung đầy đủ, xem mục SEO bên dưới).
 - **Trang riêng cho mỗi từ:** ví dụ `/tu-vung/b1/register` — có nghĩa, ví dụ, từ liên quan và
   nút "Chơi từ này trong game" (mở game với đúng từ đó là con cá đầu tiên).
 - **Quảng cáo quanh game, không trong game:** 5 vị trí (banner trên/dưới, rail trái/phải,
@@ -23,6 +24,15 @@ giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
   Toàn màn hình hoặc Phóng to sẽ ẩn toàn bộ quảng cáo.
 - **Nhanh hơn:** game tải lười (không chặn first paint), quảng cáo chỉ tải khi cuộn tới gần,
   font tiếng Việt tự host (Be Vietnam Pro, `display: swap`).
+
+## Có gì mới ở bản v2.1 — Đăng nhập & lưu tiến trình (Supabase)
+
+- **Đăng nhập / đăng ký** bằng email + mật khẩu (`/dang-nhap`, `/dang-ky`), Supabase Auth.
+- **Lưu tiến trình:** kết quả mỗi ván (điểm, level, WPM, độ chính xác, từ đúng/sai kèm nghĩa)
+  được lưu vào Postgres (bảng `game_sessions`, RLS chỉ cho xem hàng của mình) và xem lại
+  ở trang **Hồ sơ** (`/ho-so`). Khách vẫn chơi bình thường, không bị ép đăng nhập.
+- **Deploy đổi sang Vercel (server):** đã bỏ static export vì auth cần server — xem mục
+  "Đăng nhập & lưu tiến trình (Supabase)" và "Deploy" bên dưới.
 
 ## Cách chơi / How to play
 
@@ -47,7 +57,7 @@ khi bật, toàn bộ quảng cáo xung quanh sẽ ẩn để chỉ còn game; t
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm run build   # build + static export ra thư mục out/
+npm run build   # build production (server mode, không còn static export)
 ```
 
 Kiểm tra chất lượng (đều phải pass trước khi deploy):
@@ -58,34 +68,59 @@ npm run lint            # ESLint (next/core-web-vitals + next/typescript)
 npx prettier --check .  # Prettier
 ```
 
-Xem trước bản production đã build: `npx serve out` (hoặc bất kỳ static server nào),
-rồi mở `http://localhost:3000`.
+Xem trước bản production đã build: `npm run start`, rồi mở `http://localhost:3000`.
+
+## Đăng nhập & lưu tiến trình (Supabase)
+
+Game có **đăng nhập / đăng ký bằng email + mật khẩu** (Supabase Auth, Postgres).
+Khách vẫn chơi bình thường; chỉ khi đã đăng nhập thì kết quả mỗi ván mới được
+lưu vào tài khoản (bảng `game_sessions`) và xem lại ở trang **Hồ sơ** (`/ho-so`):
+điểm cao nhất, số ván, tổng từ bắt đúng, WPM cao nhất và 20 ván gần nhất.
+Popup kết thúc game sẽ báo "✅ Đã lưu tiến trình vào tài khoản của bạn" (hoặc
+nhắc đăng nhập nếu đang chơi với tư cách khách).
+
+### Cài đặt (làm 1 lần)
+
+1. **Chạy migration SQL:** mở Supabase Dashboard → **SQL Editor**, dán toàn bộ
+   nội dung file `supabase/migrations/001_auth_progress.sql` rồi bấm Run.
+   File này tạo 2 bảng (`profiles`, `game_sessions`), bật RLS (mỗi user chỉ
+   thấy/sửa hàng của chính mình) và trigger tự tạo profile khi có user đăng ký.
+2. **Đặt biến môi trường** (local: tạo file `.env.local` từ `.env.example`;
+   Vercel: Settings → Environment Variables):
+   - `NEXT_PUBLIC_SUPABASE_URL` — Project URL (Dashboard → Project Settings → API)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — anon public key (cùng chỗ trên)
+   - Chỉ dùng **anon key**, KHÔNG bao giờ dùng service_role key trong app.
+   - Để placeholder thì game vẫn chơi được, chỉ không đăng nhập được.
+3. **Xác nhận email (tùy chọn):** mặc định Supabase yêu cầu bấm link xác nhận
+   trong email sau khi đăng ký. Muốn đăng ký xong đăng nhập luôn thì tắt ở
+   Supabase Dashboard → **Authentication → Providers → Email → Confirm email**.
+
+### Lưu ý vận hành
+
+- Supabase gói **Free ($0)**: Postgres chạy liên tục, không có cold start như
+  Neon (đăng nhập là chạy ngay). Chỉ có 1 lưu ý: project Free không có ai dùng
+  trong 7 ngày sẽ bị tạm dừng và cần bấm **Resume project** trong dashboard để
+  chạy lại (dữ liệu còn nguyên). Tránh việc này bằng workflow keep-alive
+  `.github/workflows/keep-alive.yml` (ping Supabase mỗi 6 giờ) hoặc lên Pro
+  $25/tháng (không bao giờ bị tạm dừng).
 
 ## Deploy
 
-Site là **static export** (`output: 'export'` trong `next.config.mjs`) — thư mục `out/`
-chạy được ở mọi static host.
+Từ bản v2.1, app **cần server** (middleware làm mới session Supabase, API route
+`/api/progress`, trang `/ho-so` động) nên **không còn static export** — đã bỏ
+`output: 'export'` khỏi `next.config.mjs`. **Deploy trên Vercel, không còn deploy
+tĩnh lên GitHub Pages.**
 
 ### Vercel (khuyên dùng)
 
 1. Import repo lên [Vercel](https://vercel.com/new), framework preset **Next.js**.
 2. Build command mặc định (`npm run build`), output directory mặc định.
-3. Thêm biến môi trường (xem mục AdSense bên dưới) nếu cần, rồi deploy.
-
-### GitHub Pages
-
-```bash
-GITHUB_PAGES=true npm run build   # thêm basePath '/vocab-shooter'
-```
-
-Sau đó deploy thư mục `out/` lên Pages (ví dụ bằng GitHub Actions `upload-pages-artifact` +
-`deploy-pages`, hoặc push `out/` lên branch `gh-pages`). Vào repo → **Settings → Pages** →
-Source: **GitHub Actions** (hoặc branch `gh-pages`).
-Game sẽ chạy tại `https://<tên-tài-khoản>.github.io/vocab-shooter/`.
+3. Thêm biến môi trường: 2 biến Supabase (mục trên) + biến AdSense (mục dưới),
+   rồi deploy.
 
 > `NEXT_PUBLIC_SITE_URL` (xem `.env.example`) nên trỏ đúng domain deploy để canonical,
 > sitemap và Open Graph chính xác. Mặc định:
-> `https://tony810-max.github.io/vocab-shooter`.
+> `https://tony810-max.github.io/vocab-shooter` (đổi thành domain Vercel của bạn).
 
 ## Bật quảng cáo Google AdSense / Enable Google AdSense
 
@@ -134,7 +169,12 @@ vocab-shooter/
 │   │   └── [level]/[word]/page.tsx  # /tu-vung/b1/register: WordCard + DefinedTerm JSON-LD
 │   ├── cach-choi/page.tsx    # Hướng dẫn chơi VI+EN
 │   ├── privacy/page.tsx      # Chính sách bảo mật VI+EN (AdSense/cookie)
-│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + 120 từ
+│   ├── dang-nhap/page.tsx    # Đăng nhập (AuthForm, mode login)
+│   ├── dang-ky/page.tsx      # Đăng ký (AuthForm, mode register)
+│   ├── ho-so/page.tsx        # Hồ sơ: tổng kết + lịch sử chơi (yêu cầu đăng nhập)
+│   ├── auth/callback/route.ts # Đổi code xác nhận email lấy session
+│   ├── api/progress/route.ts # POST lưu ván chơi / GET tổng kết (yêu cầu đăng nhập)
+│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + 120 từ + đăng nhập/đăng ký
 │   └── robots.ts             # Robots: allow all + trỏ sitemap
 ├── components/
 │   ├── VocabGame.tsx         # Game canvas (client, tải lười ssr:false)
@@ -144,19 +184,30 @@ vocab-shooter/
 │   ├── Breadcrumbs.tsx       # Breadcrumb nav (semantic)
 │   ├── Faq.tsx               # FAQ + JSON-LD FAQPage
 │   ├── JsonLd.tsx            # Render <script type="application/ld+json">
-│   └── SiteHeader.tsx        # Header: h1 ở trang chủ, p ở trang khác (1 h1/trang)
+│   ├── SiteHeader.tsx        # Header (server): tiêu đề + trạng thái đăng nhập
+│   ├── SiteTitle.tsx         # Tiêu đề h1/p theo trang (client, dùng usePathname)
+│   ├── SignOutButton.tsx     # Nút đăng xuất (client)
+│   └── AuthForm.tsx          # Form đăng nhập / đăng ký (client)
 ├── lib/
 │   ├── vocab.ts              # 120 từ vựng A1–B2 (type + helpers, nguồn duy nhất)
 │   ├── seo.ts                # Helper metadata + JSON-LD (schema-dts, dùng chung mọi trang)
 │   ├── site.ts               # SITE_URL (từ NEXT_PUBLIC_SITE_URL)
-│   └── ads-config.ts         # Cấu hình AdSense từ biến môi trường
+│   ├── ads-config.ts         # Cấu hình AdSense từ biến môi trường
+│   ├── progress.ts           # Tổng kết tiến trình từ game_sessions (dùng chung API + /ho-so)
+│   └── supabase/
+│       ├── client.ts         # Supabase client cho trình duyệt (@supabase/ssr)
+│       └── server.ts         # Supabase client cho server (cookies) + getSessionUser()
+├── middleware.ts             # Làm mới session Supabase + chặn /ho-so khi chưa đăng nhập
+├── supabase/
+│   └── migrations/
+│       └── 001_auth_progress.sql # Bảng profiles + game_sessions + RLS + trigger (chạy 1 lần)
 ├── scripts/
 │   └── generate-og-image.mjs # Tạo public/og-image.png từ og-image.svg (sharp)
 ├── public/
 │   ├── ads.txt               # Khai báo seller AdSense (thay pub-... bằng ID thật)
 │   ├── favicon.svg           # Favicon hình bia ngắm (tự vẽ)
 │   ├── og-image.svg/.png     # Ảnh Open Graph 1200x630
-├── next.config.mjs           # output: export + basePath khi GITHUB_PAGES=true + bundle analyzer
+├── next.config.mjs           # Bundle analyzer (không còn static export — cần server cho auth)
 ├── eslint.config.mjs         # ESLint 9 flat config (next/core-web-vitals + next/typescript)
 ├── .prettierrc.json          # Prettier
 ├── .env.example              # Mẫu biến môi trường
@@ -183,16 +234,17 @@ Mở `lib/vocab.ts`, thêm một dòng vào mảng `VOCAB`:
 
 ## Thư viện / Dependencies
 
-| Thư viện                                                 | Vì sao có                                                                                                |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `next`, `react`, `react-dom`                             | Core: App Router, SSG/static export, Metadata API                                                        |
-| `clsx`                                                   | Ghép class name có điều kiện cho gọn (AdSlot, GameShell, Breadcrumbs, WordCard)                          |
-| `schema-dts`                                             | Type-safe JSON-LD (WebApplication, FAQPage, BreadcrumbList, ItemList, DefinedTerm)                       |
-| `sharp`                                                  | Tạo `public/og-image.png` từ SVG (`npm run og-image`); sẵn cho `next/image` nếu sau này bỏ static export |
-| `typescript`, `@types/*` (dev)                           | Type-check strict                                                                                        |
-| `eslint`, `eslint-config-next`, `@eslint/eslintrc` (dev) | Lint (Next 15 dùng FlatCompat vì eslint-config-next@15 chỉ có config legacy)                             |
-| `prettier` (dev)                                         | Format code thống nhất (`npm run format`, `npx prettier --check .`)                                      |
-| `@next/bundle-analyzer` (dev)                            | Phân tích bundle: `ANALYZE=1 npm run build` → báo cáo HTML ở `.next/analyze/`                            |
+| Thư viện                                                 | Vì sao có                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `next`, `react`, `react-dom`                             | Core: App Router, Metadata API, server + client components                         |
+| `@supabase/supabase-js`, `@supabase/ssr`                 | Auth + Postgres qua Supabase: đăng nhập/đăng ký, session (cookies), RLS            |
+| `clsx`                                                   | Ghép class name có điều kiện cho gọn (AdSlot, GameShell, Breadcrumbs, WordCard)    |
+| `schema-dts`                                             | Type-safe JSON-LD (WebApplication, FAQPage, BreadcrumbList, ItemList, DefinedTerm) |
+| `sharp`                                                  | Tạo `public/og-image.png` từ SVG (`npm run og-image`)                              |
+| `typescript`, `@types/*` (dev)                           | Type-check strict                                                                  |
+| `eslint`, `eslint-config-next`, `@eslint/eslintrc` (dev) | Lint (Next 15 dùng FlatCompat vì eslint-config-next@15 chỉ có config legacy)       |
+| `prettier` (dev)                                         | Format code thống nhất (`npm run format`, `npx prettier --check .`)                |
+| `@next/bundle-analyzer` (dev)                            | Phân tích bundle: `ANALYZE=1 npm run build` → báo cáo HTML ở `.next/analyze/`      |
 
 Không dùng: `next-seo` (deprecated cho App Router — dùng Metadata API có sẵn), Tailwind/UI
 framework, thư viện state, thư viện analytics (không gắn analytics mặc định; nếu cần thì thêm
@@ -202,9 +254,11 @@ sau với cờ env tắt mặc định).
 
 Đã làm:
 
-- **Pre-render tĩnh toàn bộ:** 133 trang HTML (`/`, `/tu-vung`, 4 trang level, 120 trang từ,
-  `/cach-choi`, `/privacy`) + `sitemap.xml` (128 URL) + `robots.txt`. Google đọc được nội dung
-  mà không cần JavaScript.
+- **Pre-render tĩnh các trang từ:** 4 trang level + 120 trang từ (SSG) + `sitemap.xml`
+  (130 URL) + `robots.txt`. Trang chủ, `/tu-vung`, `/cach-choi`, `/privacy` được
+  server-render theo yêu cầu (vẫn là HTML đầy đủ cho Google đọc) vì header tài
+  khoản cần đọc session ở server — phần header stream qua Suspense để không
+  chặn nội dung trang.
 - **Metadata mọi trang** qua một helper (`lib/seo.ts`): title template, description, keywords,
   canonical (từ `NEXT_PUBLIC_SITE_URL`), Open Graph + Twitter card với `og:image` tĩnh
   1200×630 (`public/og-image.png`, tạo bằng sharp từ `og-image.svg`).
@@ -224,12 +278,14 @@ sau với cờ env tắt mặc định).
 Kiểm tra:
 
 ```bash
-npm run build            # phải liệt kê 120 trang từ + 4 trang level (133 trang)
-npx serve out            # rồi curl:
+npm run build            # phải liệt kê 120 trang từ + 4 trang level (SSG, ● trong bảng routes)
+npm run start            # rồi curl:
 curl -s http://localhost:3000/ | grep -o "FAQPage"                       # JSON-LD trang chủ
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "đăng ký"    # nội dung pre-render
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "DefinedTerm" # JSON-LD trang từ
-curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 128 URL
+curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 130 URL
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/ho-so    # 307 -> /dang-nhap?next=/ho-so
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/progress # 401 khi chưa đăng nhập
 ```
 
 Sau khi deploy, kiểm tra thêm bằng

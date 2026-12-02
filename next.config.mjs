@@ -5,16 +5,17 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "1",
 });
 
-/** @type {import('next').NextConfig} */
+/**
+ * @type {import('next').NextConfig}
+ *
+ * LƯU Ý (v2.1): đã BỎ `output: "export"` vì đăng nhập Supabase cần server
+ * (middleware làm mới session, API route /api/progress, trang /ho-so động).
+ * Deploy trên Vercel (server), KHÔNG còn deploy tĩnh lên GitHub Pages nữa.
+ * Các trang từ vựng / trang chủ vẫn được pre-render (xem build output),
+ * chỉ riêng header tài khoản là dynamic (stream qua Suspense).
+ */
 const nextConfig = {
-  // Static export: `npm run build` tạo thư mục `out/` chứa site tĩnh,
-  // deploy được cả lên GitHub Pages lẫn Vercel.
-  output: "export",
   images: { unoptimized: true },
-  // Chỉ thêm basePath khi build cho GitHub Pages (project site):
-  //   GITHUB_PAGES=true npm run build
-  // Vercel (domain riêng / *.vercel.app) KHÔNG cần basePath.
-  ...(process.env.GITHUB_PAGES === "true" ? { basePath: "/vocab-shooter" } : {}),
 };
 
 export default withBundleAnalyzer(nextConfig);

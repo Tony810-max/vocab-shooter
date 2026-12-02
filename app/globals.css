@@ -679,3 +679,127 @@ body {
   height: 100%;
   object-fit: cover;
 }
+
+/* ---------- Tài khoản (header) ---------- */
+.auth-nav {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.95rem;
+  min-height: 1.5em;
+}
+.auth-nav a {
+  color: #ffe14d;
+}
+.auth-user {
+  color: #cfeeff;
+  font-weight: 600;
+}
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #ffe14d;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Form đăng nhập / đăng ký ---------- */
+.auth-card {
+  max-width: 420px;
+  margin: 18px auto;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
+  text-align: left;
+}
+.auth-card h2 {
+  margin-top: 0;
+  text-align: center;
+}
+.auth-sub {
+  text-align: center;
+  color: #cfeeff;
+}
+.auth-field {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+}
+.auth-field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #2a6ea5;
+  background: rgba(255, 255, 255, 0.95);
+  color: #062a4a;
+  font-size: 1rem;
+}
+.auth-card .btn-big {
+  width: 100%;
+  margin-top: 8px;
+}
+.auth-error {
+  background: rgba(255, 80, 80, 0.2);
+  border: 1px solid #ff8080;
+  color: #ffd2d2;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.auth-switch {
+  text-align: center;
+}
+
+/* ---------- Hồ sơ ---------- */
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.profile-stats > div {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.profile-stats span {
+  display: block;
+  color: #cfeeff;
+  margin-bottom: 4px;
+}
+.profile-stats b {
+  font-size: 1.5rem;
+  color: #ffe14d;
+}
+.profile-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.profile-table th,
+.profile-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+.profile-table th {
+  color: #ffe14d;
+}
+
+/* ---------- Ghi chú lưu tiến trình trong popup kết thúc ---------- */
+.go-save-note {
+  text-align: center;
+  color: #cfeeff;
+}
+.go-save-note a {
+  color: #ffe14d;
+}

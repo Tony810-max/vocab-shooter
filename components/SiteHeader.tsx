@@ -1,25 +1,50 @@
-"use client";
-
+// Header site — Server Component: lấy user đang đăng nhập ở phía server
+// (không hiện nhầm trạng thái rồi mới đổi như khi đọc session ở client).
+// Được bọc trong <Suspense> ở layout để các trang tĩnh vẫn pre-render được:
+// phần header sẽ stream vào sau, còn nội dung SEO thì render tĩnh như cũ.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import SiteTitle from "@/components/SiteTitle";
+import SignOutButton from "@/components/SignOutButton";
+import { getSessionUser } from "@/lib/supabase/server";
 
-/**
- * Header site: tiêu đề là <h1> duy nhất khi ở trang chủ,
- * các trang khác dùng <p> để mỗi trang chỉ có đúng một h1 (h1 của nội dung trang).
- */
-export default function SiteHeader() {
-  const pathname = usePathname();
-  const isHome = pathname === "/";
-  const title = (
-    <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>
-      🎯 Vocab Shooter <span className="subtitle">— Xạ thủ bắn từ vựng</span>
-    </Link>
-  );
+export default async function SiteHeader() {
+  const user = await getSessionUser();
+
+  // Tên hiển thị: ưu tiên display_name trong user_metadata (đặt lúc đăng ký).
+  const displayName =
+    (user?.user_metadata?.display_name as string | undefined) || user?.email || "";
 
   return (
     <header className="site-header">
-      {isHome ? <h1>{title}</h1> : <p className="site-title">{title}</p>}
+      <SiteTitle />
       <p className="tagline">Nhìn từ • Gõ đúng • Bắn cá • Nhớ từ!</p>
+
+      <nav className="auth-nav" aria-label="Tài khoản">
+        {user ? (
+          <>
+            <span className="auth-user" title={user.email}>
+              👋 {displayName}
+            </span>
+            <Link href="/ho-so">Hồ sơ</Link>
+            <SignOutButton />
+          </>
+        ) : (
+          <Link href="/dang-nhap">🔐 Đăng nhập</Link>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+/** Fallback trong lúc header đang stream: giữ chỗ để tránh nhảy layout. */
+export function SiteHeaderFallback() {
+  return (
+    <header className="site-header">
+      <SiteTitle />
+      <p className="tagline">Nhìn từ • Gõ đúng • Bắn cá • Nhớ từ!</p>
+      <nav className="auth-nav" aria-label="Tài khoản">
+        <span aria-hidden="true">&nbsp;</span>
+      </nav>
     </header>
   );
 }

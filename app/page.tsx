@@ -38,7 +38,7 @@ const FAQ = [
   },
   {
     q: "Điểm cao nhất có được lưu lại không?",
-    a: "Có. Điểm cao nhất (best score) được lưu trên chính trình duyệt của bạn (localStorage) và không gửi đi đâu.",
+    a: "Có. Điểm cao nhất (best score) được lưu trên chính trình duyệt của bạn (localStorage). Nếu đăng nhập, kết quả mỗi ván còn được lưu vào tài khoản và xem lại ở trang Hồ sơ.",
   },
   {
     q: "Game có miễn phí không?",
@@ -112,7 +112,8 @@ export default function HomePage() {
             đâu học đó.
           </li>
           <li>
-            <b>Chơi mọi nơi:</b> máy tính và điện thoại, không cần cài đặt, không cần đăng nhập.
+            <b>Chơi mọi nơi:</b> máy tính và điện thoại, không cần cài đặt. Đăng nhập để lưu tiến
+            trình, chơi khách vẫn lưu điểm trên trình duyệt.
           </li>
         </ul>
       </section>
