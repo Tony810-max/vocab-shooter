@@ -95,6 +95,13 @@ nhắc đăng nhập nếu đang chơi với tư cách khách).
    trong email sau khi đăng ký. Muốn đăng ký xong đăng nhập luôn thì tắt ở
    Supabase Dashboard → **Authentication → Providers → Email → Confirm email**.
 
+### Quên / đổi mật khẩu
+
+- Form đăng nhập có link **Quên mật khẩu?**: nhập email để nhận link đặt lại,
+  bấm link trong email sẽ đăng nhập rồi về trang Hồ sơ để đặt mật khẩu mới.
+- Trang **Hồ sơ** (`/ho-so`) có form **Đổi mật khẩu** (mật khẩu mới + nhập lại,
+  có nút hiện/ẩn mật khẩu).
+
 ### Lưu ý vận hành
 
 - Supabase gói **Free ($0)**: Postgres chạy liên tục, không có cold start như

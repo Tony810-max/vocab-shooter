@@ -17,10 +17,15 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   return (
-    <div className="page-head">
-      <h1>Đăng nhập</h1>
-      <p>Chào mừng quay lại! Tiến trình chơi của bạn sẽ được lưu vào tài khoản.</p>
-      <AuthForm initialMode="login" next={params.next} />
-    </div>
+    <section className="auth-page">
+      <div className="auth-page-inner">
+        <h1 className="auth-page-title">Đăng nhập</h1>
+        <p className="auth-page-sub">
+          Chào mừng quay lại! Tiến trình chơi của bạn sẽ được lưu vào tài khoản.
+        </p>
+        <AuthForm initialMode="login" next={params.next} />
+        <p className="auth-trust">Miễn phí • Không spam • Đồng bộ tiến trình trên mọi thiết bị</p>
+      </div>
+    </section>
   );
 }

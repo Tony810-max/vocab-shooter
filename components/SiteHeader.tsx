@@ -25,11 +25,15 @@ export default async function SiteHeader() {
             <span className="auth-user" title={user.email}>
               👋 {displayName}
             </span>
-            <Link href="/ho-so">Hồ sơ</Link>
+            <Link className="auth-pill" href="/ho-so">
+              Hồ sơ
+            </Link>
             <SignOutButton />
           </>
         ) : (
-          <Link href="/dang-nhap">🔐 Đăng nhập</Link>
+          <Link className="auth-pill" href="/dang-nhap">
+            Đăng nhập
+          </Link>
         )}
       </nav>
     </header>

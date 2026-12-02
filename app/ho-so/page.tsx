@@ -4,6 +4,7 @@
 // Trang này KHÔNG có trong sitemap (nội dung riêng tư của từng tài khoản).
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import ChangePasswordForm from "@/components/ChangePasswordForm";
 import { createClient } from "@/lib/supabase/server";
 import { getProgressSummary } from "@/lib/progress";
 import { pageMetadata } from "@/lib/seo";
@@ -103,6 +104,11 @@ export default async function ProfilePage() {
             </tbody>
           </table>
         )}
+      </section>
+
+      <section className="seo-section" aria-label="Đổi mật khẩu">
+        <h2>Đổi mật khẩu</h2>
+        <ChangePasswordForm />
       </section>
 
       <p>

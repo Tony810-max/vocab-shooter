@@ -17,10 +17,15 @@ export default async function RegisterPage({
 }) {
   const params = await searchParams;
   return (
-    <div className="page-head">
-      <h1>Đăng ký</h1>
-      <p>Tạo tài khoản miễn phí — tiến trình chơi sẽ được lưu và đồng bộ trên mọi thiết bị.</p>
-      <AuthForm initialMode="register" next={params.next} />
-    </div>
+    <section className="auth-page">
+      <div className="auth-page-inner">
+        <h1 className="auth-page-title">Đăng ký</h1>
+        <p className="auth-page-sub">
+          Tạo tài khoản miễn phí — tiến trình chơi sẽ được lưu và đồng bộ trên mọi thiết bị.
+        </p>
+        <AuthForm initialMode="register" next={params.next} />
+        <p className="auth-trust">Miễn phí • Không spam • Đồng bộ tiến trình trên mọi thiết bị</p>
+      </div>
+    </section>
   );
 }
