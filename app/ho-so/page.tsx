@@ -14,6 +14,7 @@ export const metadata = pageMetadata({
     "Xem tiến trình chơi game luyện từ vựng của bạn: điểm cao nhất, số ván đã chơi và lịch sử các ván gần đây.",
   keywords: ["hồ sơ vocab shooter", "tiến trình chơi game"],
   canonical: "/ho-so",
+  robots: { index: false, follow: true },
 });
 
 export default async function ProfilePage() {

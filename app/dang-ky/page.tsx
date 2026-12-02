@@ -7,6 +7,7 @@ export const metadata = pageMetadata({
     "Tạo tài khoản Vocab Shooter miễn phí để lưu tiến trình chơi, điểm cao nhất và từ đã học.",
   keywords: ["đăng ký vocab shooter", "tạo tài khoản game từ vựng"],
   canonical: "/dang-ky",
+  robots: { index: false, follow: true },
 });
 
 export default async function RegisterPage({

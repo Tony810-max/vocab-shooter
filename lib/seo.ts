@@ -26,16 +26,21 @@ export function pageMetadata({
   description,
   keywords,
   canonical,
+  robots,
 }: {
   title: string;
   description: string;
   keywords?: string[];
   canonical: string;
+  // Trang riêng tư (đăng nhập / đăng ký / hồ sơ) thì noindex:
+  // vẫn cho bot theo link nhưng không đưa vào kết quả tìm kiếm.
+  robots?: { index: boolean; follow: boolean };
 }): Metadata {
   return {
     title,
     description,
     keywords,
+    ...(robots ? { robots } : {}),
     alternates: { canonical },
     openGraph: {
       title,

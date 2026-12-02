@@ -120,7 +120,7 @@ tĩnh lên GitHub Pages.**
 
 > `NEXT_PUBLIC_SITE_URL` (xem `.env.example`) nên trỏ đúng domain deploy để canonical,
 > sitemap và Open Graph chính xác. Mặc định:
-> `https://tony810-max.github.io/vocab-shooter` (đổi thành domain Vercel của bạn).
+> `https://vocab-shooter.vercel.app` (đổi thành domain riêng của bạn khi có).
 
 ## Bật quảng cáo Google AdSense / Enable Google AdSense
 
@@ -174,8 +174,8 @@ vocab-shooter/
 │   ├── ho-so/page.tsx        # Hồ sơ: tổng kết + lịch sử chơi (yêu cầu đăng nhập)
 │   ├── auth/callback/route.ts # Đổi code xác nhận email lấy session
 │   ├── api/progress/route.ts # POST lưu ván chơi / GET tổng kết (yêu cầu đăng nhập)
-│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + 120 từ + đăng nhập/đăng ký
-│   └── robots.ts             # Robots: allow all + trỏ sitemap
+│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + 120 từ (không gồm trang auth)
+│   └── robots.ts             # Robots: allow all + disallow /api/, /auth/, /ho-so + trỏ sitemap
 ├── components/
 │   ├── VocabGame.tsx         # Game canvas (client, tải lười ssr:false)
 │   ├── GameShell.tsx         # Khung game + 5 vị trí quảng cáo + fullscreen/phóng to
@@ -183,6 +183,7 @@ vocab-shooter/
 │   ├── WordCard.tsx          # Thẻ chi tiết một từ vựng
 │   ├── Breadcrumbs.tsx       # Breadcrumb nav (semantic)
 │   ├── Faq.tsx               # FAQ + JSON-LD FAQPage
+│   ├── GoogleAnalytics.tsx   # GA4: chỉ tải khi có NEXT_PUBLIC_GA_MEASUREMENT_ID (G-...)
 │   ├── JsonLd.tsx            # Render <script type="application/ld+json">
 │   ├── SiteHeader.tsx        # Header (server): tiêu đề + trạng thái đăng nhập
 │   ├── SiteTitle.tsx         # Tiêu đề h1/p theo trang (client, dùng usePathname)
@@ -247,18 +248,28 @@ Mở `lib/vocab.ts`, thêm một dòng vào mảng `VOCAB`:
 | `@next/bundle-analyzer` (dev)                            | Phân tích bundle: `ANALYZE=1 npm run build` → báo cáo HTML ở `.next/analyze/`      |
 
 Không dùng: `next-seo` (deprecated cho App Router — dùng Metadata API có sẵn), Tailwind/UI
-framework, thư viện state, thư viện analytics (không gắn analytics mặc định; nếu cần thì thêm
-sau với cờ env tắt mặc định).
+framework, thư viện state. Analytics: GA4 qua `components/GoogleAnalytics.tsx`, chỉ tải khi
+đã set `NEXT_PUBLIC_GA_MEASUREMENT_ID` — không gắn mặc định.
 
 ## SEO — đã làm gì và kiểm tra thế nào
 
 Đã làm:
 
 - **Pre-render tĩnh các trang từ:** 4 trang level + 120 trang từ (SSG) + `sitemap.xml`
-  (130 URL) + `robots.txt`. Trang chủ, `/tu-vung`, `/cach-choi`, `/privacy` được
+  (128 URL: trang chính + 4 level + 120 từ + `/cach-choi` + `/privacy`) + `robots.txt`
+  (chặn `/api/`, `/auth/`, `/ho-so`). Trang chủ, `/tu-vung`, `/cach-choi`, `/privacy` được
   server-render theo yêu cầu (vẫn là HTML đầy đủ cho Google đọc) vì header tài
   khoản cần đọc session ở server — phần header stream qua Suspense để không
   chặn nội dung trang.
+- **Trang đăng nhập / đăng ký / hồ sơ không được index:** `/dang-nhap`, `/dang-ky`,
+  `/ho-so` có `robots: noindex` và không có trong sitemap — Google chỉ index nội
+  dung có giá trị tìm kiếm.
+- **Canonical đúng domain deploy:** `SITE_URL` mặc định là `https://vocab-shooter.vercel.app`
+  (trước đây còn trỏ nhầm về GitHub Pages cũ — đã sửa). Khi dùng domain riêng, set
+  `NEXT_PUBLIC_SITE_URL` thành domain đó, nếu không toàn bộ canonical + sitemap +
+  Open Graph sẽ trỏ sai domain.
+- **Tối ưu ảnh:** đã bỏ `images.unoptimized` còn sót từ thời static export — deploy trên
+  Vercel thì dùng tối ưu ảnh mặc định của Next.js.
 - **Metadata mọi trang** qua một helper (`lib/seo.ts`): title template, description, keywords,
   canonical (từ `NEXT_PUBLIC_SITE_URL`), Open Graph + Twitter card với `og:image` tĩnh
   1200×630 (`public/og-image.png`, tạo bằng sharp từ `og-image.svg`).
@@ -283,17 +294,44 @@ npm run start            # rồi curl:
 curl -s http://localhost:3000/ | grep -o "FAQPage"                       # JSON-LD trang chủ
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "đăng ký"    # nội dung pre-render
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "DefinedTerm" # JSON-LD trang từ
-curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 130 URL
+curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 128 URL
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/ho-so    # 307 -> /dang-nhap?next=/ho-so
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/progress # 401 khi chưa đăng nhập
+curl -s http://localhost:3000/dang-nhap | grep -o "noindex"              # trang auth không index
 ```
 
 Sau khi deploy, kiểm tra thêm bằng
 [Google Rich Results Test](https://search.google.com/test/rich-results) (dán URL trang từ để
 xem Breadcrumb + DefinedTerm) và Google Search Console (sitemap, coverage).
 
+### Search Console + GA4 — làm gì sau khi deploy (1 lần)
+
+SEO trên code chỉ là một nửa — Google chỉ biết tới site khi site đã live và đã
+được khai báo. Làm theo thứ tự:
+
+1. **Deploy lên Vercel** (xem mục Deploy) để có domain thật, vd
+   `https://vocab-shooter.vercel.app` (hoặc domain riêng).
+2. **Google Search Console** (https://search.google.com/search-console):
+   thêm property = domain thật → xác minh quyền sở hữu (cách dễ nhất: DNS TXT
+   record ở nhà cung cấp domain; nếu dùng domain `*.vercel.app` thì dùng xác minh
+   bằng thẻ HTML — lấy mã xác minh rồi báo lại, sẽ thêm vào site) → vào
+   **Sitemaps** nộp `https://<domain>/sitemap.xml` → chờ Google crawl, xem mục
+   **Pages** (trang nào đã index, trang nào lỗi) và **Performance** (từ khóa nào
+   đang mang lượt click).
+3. **Google Analytics 4** (https://analytics.google.com → Admin → Create Property →
+   Data Streams → Web): lấy **Measurement ID** dạng `G-XXXXXXXXXX`, set vào Vercel
+   env `NEXT_PUBLIC_GA_MEASUREMENT_ID` rồi redeploy. Code GA4 đã có sẵn trong
+   `components/GoogleAnalytics.tsx` — chỉ tải khi có ID thật, chưa set thì không
+   tải gì thêm. GA4 cho biết người dùng làm gì trên site (số người chơi, chơi bao
+   lâu, từ trang nào vào); Search Console cho biết Google đưa người dùng tới bằng
+   từ khóa nào — cần cả hai.
+4. **Duy trì:** đăng thêm nội dung mới đều đặn (vd: thêm từ mới vào `lib/vocab.ts`
+   — mỗi từ là một trang mới Google có thể index), chia sẻ link trang từ lên
+   Facebook/TikTok để có backlink đầu tiên, và xem Search Console mỗi tuần để sửa
+   trang lỗi index (nếu có).
+
 ## Ghi chú
 
 - Game vẽ hoàn toàn bằng Canvas + WebAudio, không dùng ảnh/âm thanh ngoài.
 - Đây là game **tương tự về ý tưởng** với video Bvocab, không sao chép asset hay thương hiệu Bvocab.
-- Không gắn analytics mặc định.
+- Analytics: GA4 chỉ tải khi đã set `NEXT_PUBLIC_GA_MEASUREMENT_ID` (xem mục SEO).

@@ -15,7 +15,8 @@ const withBundleAnalyzer = bundleAnalyzer({
  * chỉ riêng header tài khoản là dynamic (stream qua Suspense).
  */
 const nextConfig = {
-  images: { unoptimized: true },
+  // images.unoptimized đã bỏ (còn sót từ thời static export):
+  // deploy trên Vercel thì dùng tối ưu ảnh mặc định của Next.js.
 };
 
 export default withBundleAnalyzer(nextConfig);

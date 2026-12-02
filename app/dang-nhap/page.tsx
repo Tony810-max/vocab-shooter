@@ -7,6 +7,7 @@ export const metadata = pageMetadata({
     "Đăng nhập Vocab Shooter để lưu tiến trình chơi, điểm cao nhất và từ đã học trên mọi thiết bị.",
   keywords: ["đăng nhập vocab shooter", "tài khoản game từ vựng"],
   canonical: "/dang-nhap",
+  robots: { index: false, follow: true },
 });
 
 export default async function LoginPage({

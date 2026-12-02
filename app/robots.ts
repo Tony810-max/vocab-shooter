@@ -5,7 +5,14 @@ export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/" }],
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        // Trang riêng tư / kỹ thuật: không cho bot vào.
+        disallow: ["/api/", "/auth/", "/ho-so"],
+      },
+    ],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

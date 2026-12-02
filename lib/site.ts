@@ -1,4 +1,5 @@
 // URL gốc của site — dùng cho canonical, sitemap, Open Graph, JSON-LD.
-// Đổi qua biến môi trường NEXT_PUBLIC_SITE_URL khi deploy ở domain khác.
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://tony810-max.github.io/vocab-shooter";
+// Deploy trên Vercel nên mặc định là domain Vercel của project.
+// Khi dùng domain riêng, set NEXT_PUBLIC_SITE_URL bằng domain đó
+// (vd: https://vocabshooter.vn) trong Vercel → Settings → Environment Variables.
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vocab-shooter.vercel.app";

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Be_Vietnam_Pro } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
 import SiteHeader, { SiteHeaderFallback } from "@/components/SiteHeader";
 import { hasRealClientId } from "@/lib/ads-config";
@@ -68,6 +69,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
       </head>
       <body className={beVietnamPro.className}>
+        {/* GA4: chỉ tải khi đã set NEXT_PUBLIC_GA_MEASUREMENT_ID. */}
+        <GoogleAnalytics />
         <JsonLd data={webApplicationJsonLd()} />
         {/* Header lấy user ở server (không flash sai trạng thái). Bọc trong
             Suspense để phần còn lại của trang vẫn pre-render tĩnh được. */}
