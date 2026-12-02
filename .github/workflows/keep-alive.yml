@@ -1,0 +1,36 @@
+# Giữ Supabase Free không bị tạm dừng (pause sau 7 ngày không hoạt động).
+# Mỗi 6 giờ gọi một request đọc nhỏ vào database — Supabase tính đó là
+# hoạt động nên project không bị coi là "inactive".
+#
+# Cần thêm 2 secrets vào repo (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL       — Project URL, vd: https://abcdefghijklm.supabase.co
+#   SUPABASE_ANON_KEY  — anon / publishable key (JWT bắt đầu bằng eyJ...)
+# Không bao giờ điền service_role key vào đây.
+
+name: Keep Supabase alive
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST (profiles)
+        run: |
+          code=$(curl -s -o /tmp/resp.json -w "%{http_code}" \
+            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "HTTP $code"
+          cat /tmp/resp.json
+          if [ "$code" != "200" ] && [ "$code" != "404" ]; then
+            echo "Supabase ping failed with HTTP $code"
+            exit 1
+          fi
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
