@@ -16,11 +16,14 @@ on:
 
 jobs:
   ping:
-    if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Ping Supabase REST (profiles)
         run: |
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "Secrets SUPABASE_URL / SUPABASE_ANON_KEY chưa được thêm vào repo — bỏ qua lần ping này."
+            exit 0
+          fi
           code=$(curl -s -o /tmp/resp.json -w "%{http_code}" \
             "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
