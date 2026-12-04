@@ -105,6 +105,10 @@ const vi = {
   resendEmail: "Gửi lại email",
   resentNote: "Đã gửi lại email rồi nhé.",
   sending: "Đang gửi…",
+  verifiedToast: "Đã xác thực email thành công!",
+  callbackErrorToast:
+    "Link xác thực không hợp lệ hoặc đã hết hạn. Hãy đăng ký lại hoặc bấm gửi lại email.",
+  close: "Đóng",
   passwordHint: "Mật khẩu ít nhất 6 ký tự. Nên dùng cả chữ và số.",
   passwordMin6: "Mật khẩu phải có ít nhất 6 ký tự.",
   confirmPasswordLabel: "Nhập lại mật khẩu",
@@ -259,6 +263,10 @@ const en: Record<keyof typeof vi, string> = {
   resendEmail: "Resend email",
   resentNote: "Email resent.",
   sending: "Sending…",
+  verifiedToast: "Email verified successfully!",
+  callbackErrorToast:
+    "This verification link is invalid or has expired. Please sign up again or resend the email.",
+  close: "Close",
   passwordHint: "Password must be at least 6 characters. Use letters and numbers.",
   passwordMin6: "Password must be at least 6 characters.",
   confirmPasswordLabel: "Confirm password",

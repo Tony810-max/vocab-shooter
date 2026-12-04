@@ -113,10 +113,18 @@ export default function AuthForm({
     try {
       const supabase = createClient();
       if (sentEmail === "signup") {
-        await supabase.auth.resend({ type: "signup", email: email.trim() });
+        // Gửi lại phải kèm emailRedirectTo như lúc đăng ký, không thì link
+        // xác thực về thẳng Site URL thay vì qua /auth/callback.
+        await supabase.auth.resend({
+          type: "signup",
+          email: email.trim(),
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}&flow=verify`,
+          },
+        });
       } else {
         await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/auth/callback?next=/ho-so`,
+          redirectTo: `${window.location.origin}/auth/callback?next=/ho-so&flow=reset`,
         });
       }
       setResent(true);
@@ -168,7 +176,7 @@ export default function AuthForm({
           password,
           options: {
             data: { display_name: displayName.trim() || undefined },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}&flow=verify`,
           },
         });
         if (signUpError) {
@@ -184,7 +192,7 @@ export default function AuthForm({
         }
       } else {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/auth/callback?next=/ho-so`,
+          redirectTo: `${window.location.origin}/auth/callback?next=/ho-so&flow=reset`,
         });
         if (resetError) {
           setError(translateError(resetError.message, locale));

@@ -1,4 +1,5 @@
 import AuthForm from "@/components/AuthForm";
+import VerifiedToast from "@/components/VerifiedToast";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -13,11 +14,12 @@ export const metadata = pageMetadata({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; verified?: string; error?: string }>;
 }) {
   const params = await searchParams;
   return (
     <section className="auth-page">
+      <VerifiedToast verified={params.verified === "1"} error={params.error} />
       <div className="auth-page-inner">
         <h1 className="auth-page-title">Đăng nhập</h1>
         <p className="auth-page-sub">
