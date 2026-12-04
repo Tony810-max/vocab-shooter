@@ -11,7 +11,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  SUPABASE_ANON_KEY,
+  createClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 import type { Locale } from "@/lib/i18n";
 
 type Mode = "login" | "register" | "forgot";
@@ -32,6 +36,10 @@ function translateError(message: string, locale: Locale): string {
       : "Email này đã có tài khoản. Hãy đăng nhập.";
   if (m.includes("password should be at least 6"))
     return en ? "Password must be at least 6 characters." : "Mật khẩu phải có ít nhất 6 ký tự.";
+  if (m.includes("secret api key"))
+    return en
+      ? "This site is misconfigured: the Supabase Secret key was put in a browser setting. Use the Publishable key (anon key) for NEXT_PUBLIC_SUPABASE_ANON_KEY."
+      : "Site đang cấu hình sai: key bí mật (Secret key) đã bị đưa vào phần chạy trên trình duyệt. Hãy dùng Publishable key (anon key) cho NEXT_PUBLIC_SUPABASE_ANON_KEY.";
   if (m.includes("invalid format") && m.includes("email"))
     return en ? "Email format is invalid." : "Email chưa đúng định dạng.";
   if (m.includes("email rate limit") || m.includes("rate limit"))
@@ -85,6 +93,7 @@ export default function AuthForm({
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -99,6 +108,7 @@ export default function AuthForm({
     setError("");
     setSentEmail(null);
     setResent(false);
+    setConfirmPassword("");
   }
 
   async function resendEmail() {
@@ -125,6 +135,17 @@ export default function AuthForm({
     setResent(false);
     if (!isSupabaseConfigured()) {
       setError(t("supabaseMissing"));
+      return;
+    }
+    // Cấu hình sai: Secret key lọt vào biến anon key thì Supabase chặn ngay
+    // ("Forbidden use of secret API key in browser") — báo rõ luôn để khỏi
+    // phải đoán, thay vì đợi server trả lỗi khó hiểu.
+    if (SUPABASE_ANON_KEY.startsWith("sb_secret_")) {
+      setError(t("secretKeyInBrowser"));
+      return;
+    }
+    if (mode === "register" && password !== confirmPassword) {
+      setError(t("passwordsDontMatch"));
       return;
     }
     if (mode !== "forgot" && password.length < 6) {
@@ -297,7 +318,23 @@ export default function AuthForm({
                 </button>
               </span>
             </label>
-            {mode === "register" && <p className="auth-hint">{t("passwordHint")}</p>}
+            {mode === "register" && (
+              <>
+                <label className="auth-field">
+                  {t("confirmPasswordLabel")}
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t("confirmPasswordPh")}
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                  />
+                </label>
+                <p className="auth-hint">{t("passwordHint")}</p>
+              </>
+            )}
             {mode === "login" && (
               <p className="auth-row">
                 <button type="button" className="link-button" onClick={() => switchMode("forgot")}>

@@ -105,6 +105,11 @@ const vi = {
   sending: "Đang gửi…",
   passwordHint: "Mật khẩu ít nhất 6 ký tự. Nên dùng cả chữ và số.",
   passwordMin6: "Mật khẩu phải có ít nhất 6 ký tự.",
+  confirmPasswordLabel: "Nhập lại mật khẩu",
+  confirmPasswordPh: "Nhập lại mật khẩu vừa nhập",
+  passwordsDontMatch: "Hai lần nhập mật khẩu chưa khớp — hãy nhập lại.",
+  secretKeyInBrowser:
+    "Site đang cấu hình sai: key bí mật (Secret key) đã bị đưa vào phần chạy trên trình duyệt. Hãy dùng Publishable key (anon key) cho NEXT_PUBLIC_SUPABASE_ANON_KEY.",
   supabaseMissing:
     "Chưa cấu hình Supabase: thiếu NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY.",
   // Hồ sơ
@@ -251,6 +256,11 @@ const en: Record<keyof typeof vi, string> = {
   sending: "Sending…",
   passwordHint: "Password must be at least 6 characters. Use letters and numbers.",
   passwordMin6: "Password must be at least 6 characters.",
+  confirmPasswordLabel: "Confirm password",
+  confirmPasswordPh: "Re-enter your password",
+  passwordsDontMatch: "The two passwords don't match — please re-enter them.",
+  secretKeyInBrowser:
+    "This site is misconfigured: the Supabase Secret key was put in a browser setting. Use the Publishable key (anon key) for NEXT_PUBLIC_SUPABASE_ANON_KEY.",
   supabaseMissing:
     "Supabase is not configured: missing NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY.",
   profileTitle: "My profile",
