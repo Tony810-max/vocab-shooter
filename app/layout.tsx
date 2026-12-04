@@ -90,6 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="site-footer">
           <nav className="footer-nav" aria-label="Điều hướng chính">
             <Link href="/">Trang chủ</Link>
+            <Link href="/tu-vung/kho-tu">Kho từ vựng</Link>
             <Link href="/tu-vung">Từ vựng A1–B2</Link>
             <Link href="/cach-choi">Cách chơi</Link>
             <Link href="/privacy">Chính sách bảo mật</Link>

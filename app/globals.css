@@ -712,6 +712,24 @@ body {
 }
 
 /* ---------- Tài khoản (header) ---------- */
+/* Điều hướng chính trên header (Trang chủ / Kho từ vựng / Từ vựng / Cách chơi). */
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  justify-content: center;
+  margin-top: 10px;
+  font-size: 0.95rem;
+}
+.main-nav a {
+  color: #ffe14d;
+  text-decoration: none;
+  font-weight: 700;
+}
+.main-nav a:hover {
+  text-decoration: underline;
+}
+
 .auth-nav {
   display: flex;
   gap: 16px;

@@ -24,6 +24,12 @@ export default function HeaderNav({
   return (
     <>
       <p className="tagline">{t("tagline")}</p>
+      <nav className="main-nav" aria-label="Điều hướng chính">
+        <Link href="/">{t("home")}</Link>
+        <Link href="/tu-vung/kho-tu">{t("vocabBankTitle")}</Link>
+        <Link href="/tu-vung">{t("vocabNav")}</Link>
+        <Link href="/cach-choi">{t("howToNav")}</Link>
+      </nav>
       <nav className="auth-nav" aria-label="Tài khoản">
         <LanguageSwitcher />
         {user ? (

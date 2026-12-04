@@ -3,6 +3,7 @@
 // Được bọc trong <Suspense> ở layout để các trang tĩnh vẫn pre-render được:
 // phần header sẽ stream vào sau, còn nội dung SEO thì render tĩnh như cũ.
 // Chuỗi ngày chơi (streak) cũng đọc ở server để hiện lửa 🔥 ngay trên header.
+import Link from "next/link";
 import HeaderNav from "@/components/HeaderNav";
 import { LanguageSwitcher } from "@/components/LanguageProvider";
 import SiteTitle from "@/components/SiteTitle";
@@ -41,6 +42,12 @@ export function SiteHeaderFallback() {
     <header className="site-header">
       <SiteTitle />
       <p className="tagline">Nhìn từ • Gõ đúng • Bắn cá • Nhớ từ!</p>
+      <nav className="main-nav" aria-label="Điều hướng chính">
+        <Link href="/">Trang chủ</Link>
+        <Link href="/tu-vung/kho-tu">Kho từ vựng</Link>
+        <Link href="/tu-vung">Từ vựng A1–B2</Link>
+        <Link href="/cach-choi">Cách chơi</Link>
+      </nav>
       <nav className="auth-nav" aria-label="Tài khoản">
         <LanguageSwitcher />
         <span aria-hidden="true">&nbsp;</span>

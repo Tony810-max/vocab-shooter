@@ -156,9 +156,9 @@ export default function VocabGame({
     startTime: 0,
     elapsedMs: 0,
     target: null as Fish | null,
-    // Từ vừa gõ xong gần nhất — thanh nghĩa giữ lại từ này thay vì quay về
-    // câu hướng dẫn, để người chơi đọc nghĩa rõ hơn; chỉ thay khi gõ xong
-    // từ khác (xem updateHUD).
+    // Từ vừa gõ xong gần nhất — thanh nghĩa LUÔN hiện nghĩa của từ này,
+    // chỉ thay khi gõ xong từ khác (xem updateHUD). Đang gõ dở từ mới thì
+    // nghĩa cũ vẫn giữ nguyên để người chơi đọc cho rõ.
     lastCaught: null as VocabWord | null,
     missedWords: [] as VocabWord[],
     caughtWords: [] as VocabWord[],
@@ -279,14 +279,15 @@ export default function VocabGame({
       wpm: wpm(),
       accuracy: accuracy(),
       progress: Math.round((s.catchesInLevel / CATCHES_PER_LEVEL) * 100),
-      // Đang gõ từ nào thì hiện nghĩa từ đó; gõ xong thì giữ nguyên nghĩa
-      // từ vừa xong (lastCaught) thay vì quay về câu hướng dẫn — chỉ thay
-      // khi người chơi nhắm/gõ xong từ khác. Chưa gõ xong từ nào thì hiện
-      // câu hướng dẫn như cũ.
-      targetText: s.target
-        ? `${s.target.vocab.word}  —  ${s.target.vocab.meaning}`
-        : s.lastCaught
-          ? `${s.lastCaught.word}  —  ${s.lastCaught.meaning}`
+      // Thanh nghĩa ưu tiên từ vừa gõ XONG (lastCaught): nghĩa đó giữ
+      // nguyên cả khi đang gõ dở từ mới, chỉ thay khi gõ xong từ khác
+      // (cá biến mất) — để người chơi đọc nghĩa cho rõ, không bị mất ngay
+      // khi gõ chữ cái đầu tiên của từ mới. Chưa gõ xong từ nào thì hiện
+      // nghĩa của từ đang nhắm; chưa có từ nào thì hiện câu hướng dẫn.
+      targetText: s.lastCaught
+        ? `${s.lastCaught.word}  —  ${s.lastCaught.meaning}`
+        : s.target
+          ? `${s.target.vocab.word}  —  ${s.target.vocab.meaning}`
           : t("targetType"),
     };
     const prev = lastHudRef.current;
