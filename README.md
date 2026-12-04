@@ -127,7 +127,7 @@ tĩnh lên GitHub Pages.**
 
 > `NEXT_PUBLIC_SITE_URL` (xem `.env.example`) nên trỏ đúng domain deploy để canonical,
 > sitemap và Open Graph chính xác. Mặc định:
-> `https://vocab-shooter.vercel.app` (đổi thành domain riêng của bạn khi có).
+> `https://www.vocab-shoot.io.vn` (domain chính thức từ 2026-12-04).
 
 ## Bật quảng cáo Google AdSense / Enable Google AdSense
 
@@ -271,10 +271,12 @@ framework, thư viện state. Analytics: GA4 qua `components/GoogleAnalytics.tsx
 - **Trang đăng nhập / đăng ký / hồ sơ không được index:** `/dang-nhap`, `/dang-ky`,
   `/ho-so` có `robots: noindex` và không có trong sitemap — Google chỉ index nội
   dung có giá trị tìm kiếm.
-- **Canonical đúng domain deploy:** `SITE_URL` mặc định là `https://vocab-shooter.vercel.app`
-  (trước đây còn trỏ nhầm về GitHub Pages cũ — đã sửa). Khi dùng domain riêng, set
-  `NEXT_PUBLIC_SITE_URL` thành domain đó, nếu không toàn bộ canonical + sitemap +
-  Open Graph sẽ trỏ sai domain.
+- **Canonical đúng domain deploy:** `SITE_URL` mặc định là `https://www.vocab-shoot.io.vn`
+  (domain chính thức từ 2026-12-04, bản www — apex 308 về www). Domain Vercel cũ
+  `vocab-shooter.vercel.app` được 301 về domain mới (`next.config.mjs` → `redirects()`)
+  để giữ thứ hạng và tránh trùng nội dung. Khi đổi domain, set `NEXT_PUBLIC_SITE_URL`
+  thành domain mới trong Vercel env (env thắng default này), nếu không toàn bộ
+  canonical + sitemap + Open Graph sẽ trỏ sai domain.
 - **Tối ưu ảnh:** đã bỏ `images.unoptimized` còn sót từ thời static export — deploy trên
   Vercel thì dùng tối ưu ảnh mặc định của Next.js.
 - **Metadata mọi trang** qua một helper (`lib/seo.ts`): title template, description, keywords,
@@ -316,15 +318,18 @@ xem Breadcrumb + DefinedTerm) và Google Search Console (sitemap, coverage).
 SEO trên code chỉ là một nửa — Google chỉ biết tới site khi site đã live và đã
 được khai báo. Làm theo thứ tự:
 
-1. **Deploy lên Vercel** (xem mục Deploy) để có domain thật, vd
-   `https://vocab-shooter.vercel.app` (hoặc domain riêng).
+1. **Deploy lên Vercel** (xem mục Deploy) — domain chính thức là
+   `https://www.vocab-shoot.io.vn` (đã thêm vào project Vercel 2026-12-04).
 2. **Google Search Console** (https://search.google.com/search-console):
-   thêm property = domain thật → xác minh quyền sở hữu (cách dễ nhất: DNS TXT
-   record ở nhà cung cấp domain; nếu dùng domain `*.vercel.app` thì dùng xác minh
-   bằng thẻ HTML — lấy mã xác minh rồi báo lại, sẽ thêm vào site) → vào
-   **Sitemaps** nộp `https://<domain>/sitemap.xml` → chờ Google crawl, xem mục
-   **Pages** (trang nào đã index, trang nào lỗi) và **Performance** (từ khóa nào
-   đang mang lượt click).
+   thêm property = `https://www.vocab-shoot.io.vn` → xác minh quyền sở hữu
+   (cách dễ nhất: DNS TXT record ở nhà cung cấp domain `.io.vn`; nếu cần xác
+   minh bằng thẻ HTML thì lấy mã rồi báo lại, sẽ thêm vào site) → vào
+   **Sitemaps** nộp `https://www.vocab-shoot.io.vn/sitemap.xml` → chờ Google
+   crawl, xem mục **Pages** (trang nào đã index, trang nào lỗi) và
+   **Performance** (từ khóa nào đang mang lượt click). Vì đây là đổi domain,
+   vào thêm **Settings → Change of address** từ property cũ
+   (`vocab-shooter.vercel.app`, nếu đã khai báo) sang property mới để Google
+   chuyển thứ hạng sang domain mới nhanh hơn.
 3. **Google Analytics 4** (https://analytics.google.com → Admin → Create Property →
    Data Streams → Web): lấy **Measurement ID** dạng `G-XXXXXXXXXX`, set vào Vercel
    env `NEXT_PUBLIC_GA_MEASUREMENT_ID` rồi redeploy. Code GA4 đã có sẵn trong
