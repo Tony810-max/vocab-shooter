@@ -11,11 +11,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
-import {
-  SUPABASE_ANON_KEY,
-  createClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { SUPABASE_ANON_KEY, createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Locale } from "@/lib/i18n";
 
 type Mode = "login" | "register" | "forgot";
@@ -204,14 +200,33 @@ export default function AuthForm({
   if (sentEmail) {
     return (
       <div className="auth-card">
-        <div className="auth-check" aria-hidden="true">
-          ✓
+        <div className="auth-mail-badge" aria-hidden="true">
+          <svg
+            width="40"
+            height="40"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
         </div>
         <h2>{t("checkEmail")}</h2>
+        <p className="auth-sent-to">
+          {t("sentToLabel")} <b>{email}</b>
+        </p>
         <p className="auth-sub">
           {sentEmail === "signup" ? t("signupSent", { email }) : t("resetSent", { email })}
         </p>
-        <p className="auth-sub">{t("checkSpam")}</p>
+        <ol className="auth-steps">
+          <li>{t("verifyStep1")}</li>
+          <li>{t("verifyStep2")}</li>
+          <li>{t("verifyStep3")}</li>
+        </ol>
         {resent && (
           <p className="auth-success-note" role="status">
             {t("resentNote")}

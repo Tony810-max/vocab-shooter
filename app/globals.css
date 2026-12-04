@@ -1000,18 +1000,64 @@ body {
   padding: 10px 14px;
   text-align: center;
 }
-.auth-check {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 14px;
+/* Màn hình "đã gửi email xác nhận": huy hiệu phong bì + hộp địa chỉ nhận +
+ * 3 bước hướng dẫn (số trong vòng tròn vàng). */
+.auth-mail-badge {
+  width: 84px;
+  height: 84px;
+  margin: 2px auto 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #e6f7f0;
-  color: #0a8a7a;
-  font-size: 2rem;
+  background: linear-gradient(135deg, #0a8a7a, #1dd1a1);
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(10, 138, 122, 0.35);
+}
+.auth-sent-to {
+  background: #eaf3f8;
+  border: 1px solid #d7e5ee;
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: center;
+  color: #33566b;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.auth-sent-to b {
+  color: #0b2540;
+}
+.auth-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 18px 0 0;
+  padding: 0;
+  text-align: left;
+  display: grid;
+  gap: 12px;
+}
+.auth-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 42px;
+  color: #33566b;
+  line-height: 1.5;
+}
+.auth-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffe14d;
+  color: #0b2540;
   font-weight: 800;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .auth-card .btn-big {
   width: 100%;
