@@ -414,7 +414,11 @@ body {
 .seo-section li {
   line-height: 1.65;
 }
-.seo-section a {
+/* Lưu ý: nút bấm dạng link (a.btn) KHÔNG lấy màu vàng này — màu chữ của
+ * nút do .btn quy định (#062a4a, chữ đậm trên nền vàng). Trước đây rule
+ * này (.seo-section a, độ ưu tiên cao hơn .btn) đè thành chữ vàng trên
+ * nền vàng nên nút "Chơi từ này trong game" ở trang chi tiết từ bị mất chữ. */
+.seo-section a:not(.btn) {
   color: #ffe14d;
 }
 .seo-section .en {
