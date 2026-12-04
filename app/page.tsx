@@ -2,7 +2,6 @@ import Link from "next/link";
 import Faq from "@/components/Faq";
 import GameShell from "@/components/GameShell";
 import { pageMetadata } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site";
 import { LEVELS, LEVEL_META, TOPIC_LABELS, getWordsByLevel, wordSlug } from "@/lib/vocab";
 
 export const metadata = pageMetadata({
@@ -147,13 +146,6 @@ export default function HomePage() {
       </section>
 
       <Faq items={FAQ} />
-
-      <section className="seo-section" aria-label="Chia sẻ">
-        <p>
-          Vocab Shooter là game tương tự về ý tưởng với video Bvocab trên TikTok, không sao chép
-          asset hay thương hiệu Bvocab. Chơi miễn phí tại <a href={SITE_URL}>{SITE_URL}</a>.
-        </p>
-      </section>
     </>
   );
 }

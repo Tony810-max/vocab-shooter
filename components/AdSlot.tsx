@@ -103,10 +103,6 @@ export default function AdSlot({
       <div ref={wrapRef} className={className} aria-label="Quảng cáo">
         <div className="ad-placeholder-inner">
           <span className="ad-placeholder-label">QUẢNG CÁO</span>
-          <p>
-            Quảng cáo Google AdSense sẽ hiển thị tại đây sau khi bạn nhập Publisher ID và được
-            duyệt.
-          </p>
         </div>
       </div>
     );
