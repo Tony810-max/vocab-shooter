@@ -7,7 +7,7 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import SiteHeader, { SiteHeaderFallback } from "@/components/SiteHeader";
-import { hasRealClientId } from "@/lib/ads-config";
+import { ADSENSE_CLIENT_ID, hasRealClientId } from "@/lib/ads-config";
 import { OG_IMAGE, webApplicationJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { VOCAB } from "@/lib/vocab";
@@ -59,9 +59,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi">
       <head>
-        {/* Preconnect AdSense chỉ khi đã cấu hình Publisher ID thật. */}
+        {/* Preconnect AdSense + thẻ meta xác minh quyền sở hữu cho AdSense,
+            chỉ khi đã cấu hình Publisher ID thật. Thẻ meta này để phương
+            pháp xác minh "Thẻ meta" trong AdSense cũng dùng được (dự phòng
+            cho phương pháp ads.txt). */}
         {hasRealClientId() && (
           <>
+            <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
             <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
             <link rel="preconnect" href="https://googleads.g.doubleclick.net" />
           </>
