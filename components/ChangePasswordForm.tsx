@@ -5,9 +5,11 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ChangePasswordForm() {
+  const { t } = useLanguage();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,11 +22,11 @@ export default function ChangePasswordForm() {
     setError("");
     setDone(false);
     if (password.length < 6) {
-      setError("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      setError(t("newPasswordMin6"));
       return;
     }
     if (password !== confirm) {
-      setError("Hai mật khẩu nhập chưa khớp nhau.");
+      setError(t("passwordMismatch"));
       return;
     }
     setLoading(true);
@@ -33,8 +35,8 @@ export default function ChangePasswordForm() {
       if (updateError) {
         setError(
           updateError.message.includes("same as the old")
-            ? "Mật khẩu mới trùng với mật khẩu cũ."
-            : "Không đổi được mật khẩu. Hãy thử đăng xuất rồi đăng nhập lại.",
+            ? t("sameAsOld")
+            : t("changePasswordFailed"),
         );
         return;
       }
@@ -48,16 +50,16 @@ export default function ChangePasswordForm() {
 
   return (
     <div className="auth-card" style={{ maxWidth: 480 }}>
-      <h2>Đổi mật khẩu</h2>
+      <h2>{t("changePasswordTitle")}</h2>
       <form onSubmit={onSubmit} noValidate>
         <label className="auth-field">
-          Mật khẩu mới
+          {t("newPassword")}
           <span className="auth-pass-wrap">
             <input
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Ít nhất 6 ký tự"
+              placeholder={t("passwordPh")}
               autoComplete="new-password"
               required
               minLength={6}
@@ -66,14 +68,14 @@ export default function ChangePasswordForm() {
               type="button"
               className="auth-pass-toggle"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
             >
-              {showPassword ? "Ẩn" : "Hiện"}
+              {showPassword ? t("hidePassword") : t("showPassword")}
             </button>
           </span>
         </label>
         <label className="auth-field">
-          Nhập lại mật khẩu mới
+          {t("confirmPassword")}
           <input
             type={showPassword ? "text" : "password"}
             value={confirm}
@@ -91,11 +93,11 @@ export default function ChangePasswordForm() {
         )}
         {done && (
           <p className="auth-success-note" role="status">
-            Đã đổi mật khẩu thành công.
+            {t("passwordChanged")}
           </p>
         )}
         <button className="btn btn-big" type="submit" disabled={loading}>
-          {loading ? "Đang lưu…" : "Đổi mật khẩu"}
+          {loading ? t("saving") : t("changePasswordBtn")}
         </button>
       </form>
     </div>

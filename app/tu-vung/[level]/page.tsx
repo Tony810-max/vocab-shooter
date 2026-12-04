@@ -3,9 +3,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
+import { getServerT } from "@/lib/i18n-server";
 import { breadcrumbJsonLd, itemListJsonLd, pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
-import { LEVELS, LEVEL_META, getWordsByLevel, wordSlug, type Level } from "@/lib/vocab";
+import {
+  LEVELS,
+  LEVEL_DESCS_EN,
+  LEVEL_META,
+  LEVEL_NAMES_EN,
+  VOCAB,
+  getWordsByLevel,
+  wordSlug,
+  type Level,
+} from "@/lib/vocab";
 
 export function generateStaticParams() {
   return LEVELS.map((level) => ({ level: level.toLowerCase() }));
@@ -25,9 +35,10 @@ export async function generateMetadata({
   const level = parseLevel(raw);
   if (!level) return {};
   const label = LEVEL_META[level].label.split(" — ")[1] ?? "";
+  const count = getWordsByLevel(level).length;
   return pageMetadata({
-    title: `Từ vựng ${level} — 30 từ tiếng Anh ${label} kèm nghĩa và ví dụ`,
-    description: `${LEVEL_META[level].desc} Danh sách 30 từ vựng ${level} trong Vocab Shooter kèm nghĩa tiếng Việt và câu ví dụ — bấm vào từng từ để chơi từ đó trong game.`,
+    title: `Từ vựng ${level} — ${count} từ tiếng Anh ${label} kèm nghĩa và ví dụ`,
+    description: `${LEVEL_META[level].desc} Danh sách ${count} từ vựng ${level} trong Vocab Shooter kèm nghĩa tiếng Việt và câu ví dụ — bấm vào từng từ để chơi từ đó trong game.`,
     keywords: [`từ vựng ${level.toLowerCase()}`, "từ vựng tiếng anh", "học từ vựng"],
     canonical: `/tu-vung/${level.toLowerCase()}`,
   });
@@ -37,25 +48,28 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
   const { level: raw } = await params;
   const level = parseLevel(raw);
   if (!level) notFound();
+  const { locale, t } = await getServerT();
   const words = getWordsByLevel(level);
   const levelUrl = `${SITE_URL}/tu-vung/${level.toLowerCase()}`;
+  const label = locale === "en" ? `${level} — ${LEVEL_NAMES_EN[level]}` : LEVEL_META[level].label;
+  const desc = locale === "en" ? LEVEL_DESCS_EN[level] : LEVEL_META[level].desc;
 
   return (
     <>
       <div className="page-head">
         <Breadcrumbs
           items={[
-            { name: "Trang chủ", href: "/" },
-            { name: "Từ vựng", href: "/tu-vung" },
+            { name: t("home"), href: "/" },
+            { name: t("vocabNav"), href: "/tu-vung" },
             { name: level },
           ]}
         />
-        <h1>
-          Từ vựng {level} — {LEVEL_META[level].label}
-        </h1>
+        <h1>{t("levelWords", { level, label: label.split(" — ")[1] ?? label })}</h1>
         <p>
-          {LEVEL_META[level].desc} Dưới đây là {words.length} từ vựng {level} trong game Vocab
-          Shooter, kèm nghĩa tiếng Việt và câu ví dụ.
+          {desc}{" "}
+          {locale === "en"
+            ? `Below are ${words.length} ${level} words in Vocab Shooter, with Vietnamese meanings and example sentences.`
+            : `Dưới đây là ${words.length} từ vựng ${level} trong game Vocab Shooter, kèm nghĩa tiếng Việt và câu ví dụ.`}
         </p>
       </div>
 
@@ -63,9 +77,10 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
         <table className="word-table">
           <thead>
             <tr>
-              <th>Từ</th>
-              <th>Nghĩa tiếng Việt</th>
-              <th>Ví dụ</th>
+              <th>{t("wordColumn")}</th>
+              <th>{t("phoneticColumn")}</th>
+              <th>{t("meaningColumn")}</th>
+              <th>{t("exampleColumn")}</th>
             </tr>
           </thead>
           <tbody>
@@ -74,6 +89,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
                 <td>
                   <Link href={`/tu-vung/${level.toLowerCase()}/${wordSlug(w.word)}`}>{w.word}</Link>
                 </td>
+                <td>{w.phonetic ?? "—"}</td>
                 <td>{w.meaning}</td>
                 <td>
                   <i>{w.example}</i>
@@ -83,14 +99,15 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
           </tbody>
         </table>
         <p>
-          Trình độ khác:{" "}
+          {t("otherLevels")}:{" "}
           {LEVELS.filter((l) => l !== level).map((l, i) => (
             <span key={l}>
               {i > 0 ? " • " : ""}
               <Link href={`/tu-vung/${l.toLowerCase()}`}>{l}</Link>
             </span>
           ))}{" "}
-          • <Link href="/tu-vung">Tất cả 120 từ</Link> • <Link href="/">Chơi game</Link>
+          • <Link href="/tu-vung">{t("allWords", { n: VOCAB.length })}</Link> •{" "}
+          <Link href="/">{t("playNow")}</Link>
         </p>
       </section>
 

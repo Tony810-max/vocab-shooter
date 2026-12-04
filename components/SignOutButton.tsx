@@ -3,10 +3,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/LanguageProvider";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SignOutButton() {
   const router = useRouter();
+  const { t } = useLanguage();
   return (
     <button
       className="link-button"
@@ -17,7 +19,7 @@ export default function SignOutButton() {
         router.refresh();
       }}
     >
-      Đăng xuất
+      {t("logout")}
     </button>
   );
 }

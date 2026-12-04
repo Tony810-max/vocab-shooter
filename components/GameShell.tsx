@@ -113,7 +113,7 @@ function GameWithWord(props: {
 }) {
   const searchParams = useSearchParams();
   const slug = searchParams.get("word") ?? "";
-  // Tìm từ theo slug trên mọi level (slug là duy nhất trong 120 từ).
+  // Tìm từ theo slug trên mọi level (slug là duy nhất trong toàn bộ từ vựng).
   const initialWord = slug
     ? ((["A1", "A2", "B1", "B2"] as const)
         .map((level) => getWordBySlug(level, slug))

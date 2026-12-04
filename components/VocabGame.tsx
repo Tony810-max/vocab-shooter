@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import AdSlot from "@/components/AdSlot";
+import { useLanguage } from "@/components/LanguageProvider";
 import { getWordPool, wordSlug, type Level, type Topic, type VocabWord } from "@/lib/vocab";
+import type { Locale } from "@/lib/i18n";
+
+// Nhãn trình độ / chủ đề theo ngôn ngữ (từ gốc trong lib/vocab.ts là tiếng Việt).
+const LEVEL_NAMES: Record<Locale, Record<Level, string>> = {
+  vi: { A1: "Cơ bản", A2: "Sơ cấp", B1: "Trung cấp", B2: "Trung cao cấp" },
+  en: { A1: "Basic", A2: "Elementary", B1: "Intermediate", B2: "Upper-intermediate" },
+};
+const TOPIC_NAMES: Record<Locale, Record<Topic | "all", string>> = {
+  vi: { all: "Tất cả", daily: "Đời sống", work: "Công việc & Học tập", travel: "Du lịch" },
+  en: { all: "All", daily: "Daily life", work: "Work & Study", travel: "Travel" },
+};
 
 // ---------- Hằng số (giữ nguyên từ game.js gốc) ----------
 const W = 960;
@@ -11,7 +23,7 @@ const H = 540;
 const START_HEARTS = 5;
 const CATCHES_PER_LEVEL = 8;
 const BASE_SCORE = 10;
-const BULLET_SPEED = 950; // Đạn bay nhanh để chạm cá gần như ngay sau khi gõ
+const BULLET_SPEED = 1250; // Đạn bay nhanh để chạm cá gần như ngay sau khi gõ
 const FISH_COLORS = ["#ff9f43", "#ff6b81", "#feca57", "#48dbfb", "#a29bfe", "#1dd1a1", "#ff7f50"];
 
 type Screen = "menu" | "playing" | "paused" | "over";
@@ -28,6 +40,8 @@ interface Fish {
   bob: number;
   shake: number;
   flash: number; // 1 -> 0: chớp sáng khi đạn chạm cá
+  caught: boolean; // Đã gõ xong từ: cá đang chờ đạn bay tới rồi mới nổ.
+  dying: number; // Giây còn lại trong trạng thái "đang bị bắt" (xem catchFish).
 }
 // Đạn bám theo (homing): giữ tham chiếu tới con cá, KHÔNG giữ tọa độ cố định —
 // cá vẫn bơi nên tọa độ chụp lúc gõ sẽ lỗi thời và đạn bay xuyên qua cá.
@@ -118,6 +132,9 @@ export default function VocabGame({
   const inputRef = useRef<HTMLInputElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const initialWordRef = useRef(initialWord ?? null);
+  // i18n: `t` ổn định qua các lần render (đọc locale hiện tại từ ref) nên
+  // dùng được cả trong vòng lặp rAF — đổi VI/EN giữa ván vẫn dịch ngay.
+  const { t, locale } = useLanguage();
 
   // Trạng thái game (mutable, trong ref để vòng lặp rAF luôn thấy mới nhất).
   const g = useRef({
@@ -163,6 +180,12 @@ export default function VocabGame({
     progress: 0,
     targetText: "Chạm vào game để bắt đầu…",
   });
+  // Đổi ngôn ngữ giữa ván: cập nhật ngay nhãn mục tiêu/HUD (vòng lặp rAF
+  // chỉ chạy khi đang chơi nên menu/pause cần effect này).
+  useEffect(() => {
+    updateHUD();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(0);
   const [finalStats, setFinalStats] = useState<FinalStats | null>(null);
@@ -170,6 +193,8 @@ export default function VocabGame({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "failed" | "guest">(
     "idle",
   );
+  // Chuỗi ngày chơi sau khi lưu ván (server trả về trong POST /api/progress).
+  const [streak, setStreak] = useState<{ current: number; longest: number } | null>(null);
   const [levelSel, setLevelSel] = useState<Level>(initialWord?.level ?? "A2");
   const [topicSel, setTopicSel] = useState<Topic | "all">("all");
   const levelSelRef = useRef<Level>(levelSel);
@@ -252,7 +277,7 @@ export default function VocabGame({
       progress: Math.round((s.catchesInLevel / CATCHES_PER_LEVEL) * 100),
       targetText: s.target
         ? `${s.target.vocab.word}  —  ${s.target.vocab.meaning}`
-        : "Gõ chữ cái đầu tiên của một từ để nhắm bắn…",
+        : t("targetType"),
     };
     const prev = lastHudRef.current;
     if (!prev || JSON.stringify(prev) !== JSON.stringify(next)) {
@@ -291,6 +316,8 @@ export default function VocabGame({
       bob: Math.random() * Math.PI * 2,
       shake: 0,
       flash: 0,
+      caught: false,
+      dying: 0,
     });
   };
 
@@ -307,6 +334,27 @@ export default function VocabGame({
 
     for (let i = s.fishes.length - 1; i >= 0; i--) {
       const f = s.fishes[i];
+      // Cá đã gõ xong từ (caught): KHÔNG biến mất ngay — nó bơi chậm lại,
+      // chờ đạn đang bay tới chạm vào rồi mới nổ (xem handleChar/catchFish).
+      // Trước đây catchFish() xóa cá ngay khi gõ chữ cuối, nên đạn bay dở
+      // thì mất mục tiêu và vỡ thành bong bóng — nhìn như "đạn chưa tới
+      // cá đã mất". Cá đang bị bắt không thoát màn hình, không mất tim.
+      if (f.caught) {
+        f.x -= f.speed * 0.3 * dt;
+        if (f.x < -60) f.x = -60;
+        f.bob += dt * 2;
+        f.y = f.baseY + Math.sin(f.bob) * 8;
+        if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 3);
+        f.dying -= dt;
+        const stillTargeted = s.bullets.some((b) => b.target === f);
+        // Nổ khi hết thời gian chờ VÀ không còn đạn nào đang bay tới;
+        // quá 0,8s thì nổ luôn để game không khựng (đạn 1250px/s bay hết
+        // màn hình chỉ ~0,8s nên trường hợp này hiếm).
+        if ((f.dying <= 0 && !stillTargeted) || f.dying <= -0.8) {
+          catchFish(f);
+        }
+        continue;
+      }
       f.x -= f.speed * dt;
       f.bob += dt * 2;
       f.y = f.baseY + Math.sin(f.bob) * 8;
@@ -349,7 +397,15 @@ export default function VocabGame({
         dy = target.y - b.y,
         d = Math.hypot(dx, dy);
       if (d < 16) {
-        // Đạn chạm cá: tia nước nhỏ + chớp sáng trên cá (phản hồi nhìn thấy được).
+        s.bullets.splice(i, 1);
+        // Đạn chạm cá đã gõ xong từ: nổ cá ngay lúc đạn tới (điểm + combo
+        // chỉ tính lúc này, không tính lúc gõ chữ cuối) — người chơi thấy
+        // rõ đạn bay tới cá rồi cá mới nổ, thay vì cá tự biến mất trước.
+        if (target.caught) {
+          catchFish(target);
+          continue;
+        }
+        // Đạn chạm cá đang gõ dở: tia nước nhỏ + chớp sáng trên cá.
         for (let k = 0; k < 4; k++) {
           const a = Math.random() * Math.PI * 2,
             sp = 50 + Math.random() * 90;
@@ -364,7 +420,6 @@ export default function VocabGame({
           });
         }
         target.flash = 1;
-        s.bullets.splice(i, 1);
         continue;
       }
       b.x += (dx / d) * b.speed * dt;
@@ -677,6 +732,8 @@ export default function VocabGame({
     if (!s.target) {
       let bestFish: Fish | null = null;
       for (const f of s.fishes) {
+        // Cá đang bị bắt (đã gõ xong, chờ đạn tới) thì không nhắm lại nữa.
+        if (f.caught) continue;
         if (f.vocab.word[0].toLowerCase() === ch && (!bestFish || f.x < bestFish.x)) bestFish = f;
       }
       if (!bestFish) {
@@ -700,7 +757,17 @@ export default function VocabGame({
         target: s.target,
         speed: BULLET_SPEED,
       });
-      if (s.target.typed >= word.length) catchFish(s.target);
+      if (s.target.typed >= word.length) {
+        // Gõ xong từ: KHÔNG bắt cá ngay. Đánh dấu cá "đang bị bắt" — nó
+        // bơi chậm lại, đạn homing vẫn bám theo, và cá chỉ nổ khi viên
+        // đạn bay tới chạm vào (hoặc hết 0,5s chờ + không còn đạn nào).
+        // Nhờ vậy không còn cảnh "đạn chưa tới, cá đã mất".
+        const done = s.target;
+        done.caught = true;
+        done.dying = 0.5;
+        done.flash = 1;
+        s.target = null;
+      }
     } else {
       s.mistakes++;
       s.target.shake = 1;
@@ -712,7 +779,10 @@ export default function VocabGame({
   const catchFish = (f: Fish) => {
     const s = g.current;
     const idx = s.fishes.indexOf(f);
-    if (idx >= 0) s.fishes.splice(idx, 1);
+    // Cá đã nổ rồi (2 viên đạn chạm cùng frame) thì bỏ qua — tránh tính
+    // điểm 2 lần cho 1 từ.
+    if (idx < 0) return;
+    s.fishes.splice(idx, 1);
     s.caughtWords.push(f.vocab);
     s.combo++;
     s.bestCombo = Math.max(s.bestCombo, s.combo);
@@ -742,7 +812,9 @@ export default function VocabGame({
       life: 1,
     });
     sfx.pop();
-    s.target = null;
+    // Chỉ bỏ nhắm khi con cá nổ CHÍNH là con đang nhắm (người chơi có thể
+    // đã nhắm sang con khác trong lúc con này chờ đạn tới).
+    if (s.target === f) s.target = null;
 
     if (s.catchesInLevel >= CATCHES_PER_LEVEL) {
       s.catchesInLevel = 0;
@@ -786,6 +858,7 @@ export default function VocabGame({
     s.elapsedMs = 0;
     setFinalStats(null);
     setSaveStatus("idle");
+    setStreak(null);
     setScreen("playing");
     updateHUD();
     inputRef.current?.focus();
@@ -823,8 +896,14 @@ export default function VocabGame({
         missed: stats.missed.map((v) => ({ word: v.word, meaning: v.meaning })),
       }),
     })
-      .then((res) => {
+      .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        // Server trả về chuỗi ngày chơi mới (đã cập nhật trong bảng
+        // user_streaks) để hiện ngay ở popup kết thúc.
+        const data = (await res.json()) as {
+          streak?: { current: number; longest: number } | null;
+        };
+        if (data.streak) setStreak(data.streak);
         setSaveStatus("saved");
       })
       .catch((err) => {
@@ -983,16 +1062,16 @@ export default function VocabGame({
     }
   };
 
-  const muteLabel = muted ? "🔇 Tắt tiếng" : "🔊 Bật tiếng";
+  const muteLabel = muted ? `🔇 ${t("mute")}` : `🔊 ${t("unmute")}`;
 
   return (
     <section className="game-area" aria-label="Game Vocab Shooter">
       <div className="hud">
         <div className="hud-item">
-          ⭐ Điểm: <b>{hud.score}</b>
+          ⭐ {t("score")}: <b>{hud.score}</b>
         </div>
         <div className="hud-item">
-          🏆 Level: <b>{hud.level}</b>
+          🏆 {t("level")}: <b>{hud.level}</b>
         </div>
         <div className="hud-item">
           <span>
@@ -1001,25 +1080,26 @@ export default function VocabGame({
           </span>
         </div>
         <div className="hud-item">
-          🔥 Combo: <b>{hud.combo > 1 ? `🔥 x${Math.min(hud.combo, 5)} (${hud.combo})` : "—"}</b>
+          🔥 {t("combo")}:{" "}
+          <b>{hud.combo > 1 ? `🔥 x${Math.min(hud.combo, 5)} (${hud.combo})` : "—"}</b>
         </div>
         <div className="hud-item">
-          ⌨️ WPM: <b>{hud.wpm}</b>
+          ⌨️ {t("wpm")}: <b>{hud.wpm}</b>
         </div>
         <div className="hud-item">
-          🎯 Chính xác: <b>{hud.accuracy}%</b>
+          🎯 {t("accuracy")}: <b>{hud.accuracy}%</b>
         </div>
         <button className="btn btn-small" type="button" onClick={togglePause}>
-          ⏸ Tạm dừng
+          ⏸ {t("pause")}
         </button>
         <button className="btn btn-small" type="button" onClick={toggleMute}>
           {muteLabel}
         </button>
         <button className="btn btn-small" type="button" onClick={onToggleFullscreen}>
-          {isFullscreen ? "⛶ Thoát toàn màn hình" : "⛶ Toàn màn hình"}
+          {isFullscreen ? `⛶ ${t("exitFullscreen")}` : `⛶ ${t("fullscreen")}`}
         </button>
         <button className="btn btn-small" type="button" onClick={onToggleEnlarge}>
-          {enlarged ? "🔍 Thu nhỏ" : "🔍 Phóng to"}
+          {enlarged ? `🔍 ${t("shrink")}` : `🔍 ${t("enlarge")}`}
         </button>
       </div>
 
@@ -1049,25 +1129,16 @@ export default function VocabGame({
         {screen === "menu" && (
           <div className="overlay">
             <h2>🐙 Vocab Shooter</h2>
-            <p className="howto">
-              Cá bơi qua mang theo từ tiếng Anh. <b>Gõ đúng từ</b> để bắn hạ cá!
-              <br />
-              Gõ sai không mất tim, nhưng cá thoát khỏi màn hình sẽ mất <b>1 ❤️</b>.<br />
-              Bắt đủ <b>8 cá</b> để lên level — cá bơi nhanh hơn, từ dài hơn!
-            </p>
-            <p className="howto-en">
-              Fish swim by carrying English words. <b>Type the word</b> to shoot the fish! Typos
-              don&apos;t cost a heart, but a fish that escapes costs <b>1 ❤️</b>. Catch{" "}
-              <b>8 fish</b> to level up.
-            </p>
+            <p className="howto">{t("menuHowto")}</p>
+            <p className="howto-en">{t("menuHowtoEn")}</p>
             {initialWord && (
               <p className="best">
-                🎯 Từ được chọn: <b>{initialWord.word}</b> — {initialWord.meaning}
+                🎯 {t("chosenWord")}: <b>{initialWord.word}</b> — {initialWord.meaning}
               </p>
             )}
             <div className="options">
               <label>
-                Trình độ:
+                {t("levelSelect")}:
                 <select
                   value={levelSel}
                   onChange={(e) => {
@@ -1076,14 +1147,14 @@ export default function VocabGame({
                     levelSelRef.current = v;
                   }}
                 >
-                  <option value="A1">A1 — Cơ bản</option>
-                  <option value="A2">A2 — Sơ cấp</option>
-                  <option value="B1">B1 — Trung cấp</option>
-                  <option value="B2">B2 — Trung cao cấp</option>
+                  <option value="A1">A1 — {LEVEL_NAMES[locale].A1}</option>
+                  <option value="A2">A2 — {LEVEL_NAMES[locale].A2}</option>
+                  <option value="B1">B1 — {LEVEL_NAMES[locale].B1}</option>
+                  <option value="B2">B2 — {LEVEL_NAMES[locale].B2}</option>
                 </select>
               </label>
               <label>
-                Chủ đề:
+                {t("topicSelect")}:
                 <select
                   value={topicSel}
                   onChange={(e) => {
@@ -1092,22 +1163,19 @@ export default function VocabGame({
                     topicSelRef.current = v;
                   }}
                 >
-                  <option value="all">Tất cả</option>
-                  <option value="daily">Đời sống</option>
-                  <option value="work">Công việc &amp; Học tập</option>
-                  <option value="travel">Du lịch</option>
+                  <option value="all">{TOPIC_NAMES[locale].all}</option>
+                  <option value="daily">{TOPIC_NAMES[locale].daily}</option>
+                  <option value="work">{TOPIC_NAMES[locale].work}</option>
+                  <option value="travel">{TOPIC_NAMES[locale].travel}</option>
                 </select>
               </label>
             </div>
             <button className="btn btn-big" type="button" onClick={startGame}>
-              ▶ Bắt đầu chơi
+              ▶ {t("startGame")}
             </button>
-            <p className="keys">
-              Phím tắt: <b>Esc</b> tạm dừng • <b>Enter</b> bắt đầu • Chữ <b>P</b> và <b>M</b> trong
-              từ vẫn gõ bình thường
-            </p>
+            <p className="keys">{t("keysHint")}</p>
             <p className="best">
-              🏆 Điểm cao nhất của bạn: <b>{best}</b>
+              🏆 {t("bestScore")}: <b>{best}</b>
             </p>
             <button className="btn btn-small" type="button" onClick={toggleMute}>
               {muteLabel}
@@ -1117,13 +1185,13 @@ export default function VocabGame({
 
         {screen === "paused" && (
           <div className="overlay">
-            <h2>⏸ Tạm dừng</h2>
-            <p>Nghỉ một chút rồi chơi tiếp nhé! Bấm P hoặc Esc để chơi tiếp.</p>
+            <h2>⏸ {t("pausedTitle")}</h2>
+            <p>{t("pausedText")}</p>
             <button className="btn btn-big" type="button" onClick={togglePause}>
-              ▶ Chơi tiếp
+              ▶ {t("resume")}
             </button>
             <button className="btn" type="button" onClick={startGame}>
-              ↻ Chơi lại từ đầu
+              ↻ {t("restartGame")}
             </button>
           </div>
         )}
@@ -1136,38 +1204,40 @@ export default function VocabGame({
               aria-modal="true"
               aria-label="Kết quả game"
             >
-              <h2>🎮 Hết game!</h2>
+              <h2>🎮 {t("gameOver")}</h2>
               <div className="go-stats">
                 <div>
-                  <span>⭐ Điểm</span>
+                  <span>⭐ {t("score")}</span>
                   <b>{finalStats.score}</b>
                 </div>
                 <div>
-                  <span>🏆 Kỷ lục</span>
+                  <span>🏆 {t("bestRecord")}</span>
                   <b>{finalStats.best}</b>
                 </div>
                 <div>
-                  <span>🎯 Level</span>
+                  <span>🎯 {t("level")}</span>
                   <b>{finalStats.level}</b>
                 </div>
                 <div>
-                  <span>🔥 Combo cao nhất</span>
+                  <span>🔥 {t("topCombo")}</span>
                   <b>x{Math.min(finalStats.bestCombo, 5)}</b>
                 </div>
                 <div>
-                  <span>⌨️ Tốc độ gõ</span>
+                  <span>⌨️ {t("typingSpeed")}</span>
                   <b>{finalStats.wpm} WPM</b>
                 </div>
                 <div>
-                  <span>🎯 Chính xác</span>
+                  <span>🎯 {t("accuracy")}</span>
                   <b>{finalStats.accuracy}%</b>
                 </div>
               </div>
               <div className="go-lists">
                 <section>
-                  <h3>✅ Từ đã bắt đúng ({finalStats.correct.length})</h3>
+                  <h3>
+                    ✅ {t("correctWords")} ({finalStats.correct.length})
+                  </h3>
                   {finalStats.correct.length === 0 ? (
-                    <p className="go-empty">Chưa bắt được từ nào — chơi lại nhé!</p>
+                    <p className="go-empty">{t("noCorrect")}</p>
                   ) : (
                     <ul className="go-word-list">
                       {finalStats.correct.map((v) => (
@@ -1181,9 +1251,11 @@ export default function VocabGame({
                   )}
                 </section>
                 <section>
-                  <h3>❌ Từ bị bỏ lỡ ({finalStats.missed.length})</h3>
+                  <h3>
+                    ❌ {t("missedWords")} ({finalStats.missed.length})
+                  </h3>
                   {finalStats.missed.length === 0 ? (
-                    <p className="go-empty">Không có từ nào bị thoát. Xuất sắc! 🎉</p>
+                    <p className="go-empty">{t("noMissed")}</p>
                   ) : (
                     <ul className="go-word-list">
                       {finalStats.missed.map((v) => (
@@ -1197,22 +1269,23 @@ export default function VocabGame({
                   )}
                 </section>
               </div>
-              {saveStatus === "saved" && (
-                <p className="go-save-note">✅ Đã lưu tiến trình vào tài khoản của bạn.</p>
-              )}
-              {saveStatus === "saving" && <p className="go-save-note">Đang lưu tiến trình…</p>}
-              {saveStatus === "failed" && (
-                <p className="go-save-note">
-                  Không lưu được tiến trình lúc này — điểm vẫn lưu trên trình duyệt.
-                </p>
-              )}
+              {saveStatus === "saved" && <p className="go-save-note">{t("savedNote")}</p>}
+              {saveStatus === "saving" && <p className="go-save-note">{t("savingNote")}</p>}
+              {saveStatus === "failed" && <p className="go-save-note">{t("saveFailedNote")}</p>}
               {saveStatus === "guest" && (
                 <p className="go-save-note">
-                  <Link href="/dang-nhap">Đăng nhập để lưu tiến trình của bạn</Link>
+                  <Link href="/dang-nhap">{t("guestSaveNote")}</Link>
+                </p>
+              )}
+              {saveStatus === "saved" && streak && (
+                <p className="go-save-note">
+                  {streak.current > 1
+                    ? t("streakTodayNote", { n: streak.current })
+                    : t("streakNewNote")}
                 </p>
               )}
               <button className="btn btn-big" type="button" onClick={startGame}>
-                ↻ Chơi lại
+                ↻ {t("playAgain")}
               </button>
 
               {/* Quảng cáo NGAY DƯỚI nút Chơi lại, BÊN TRONG popup kết thúc:

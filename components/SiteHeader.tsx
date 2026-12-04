@@ -2,10 +2,12 @@
 // (không hiện nhầm trạng thái rồi mới đổi như khi đọc session ở client).
 // Được bọc trong <Suspense> ở layout để các trang tĩnh vẫn pre-render được:
 // phần header sẽ stream vào sau, còn nội dung SEO thì render tĩnh như cũ.
-import Link from "next/link";
+// Chuỗi ngày chơi (streak) cũng đọc ở server để hiện lửa 🔥 ngay trên header.
+import HeaderNav from "@/components/HeaderNav";
+import { LanguageSwitcher } from "@/components/LanguageProvider";
 import SiteTitle from "@/components/SiteTitle";
-import SignOutButton from "@/components/SignOutButton";
-import { getSessionUser } from "@/lib/supabase/server";
+import { getStreak } from "@/lib/progress";
+import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export default async function SiteHeader() {
   const user = await getSessionUser();
@@ -14,28 +16,21 @@ export default async function SiteHeader() {
   const displayName =
     (user?.user_metadata?.display_name as string | undefined) || user?.email || "";
 
+  let streak: number | null = null;
+  if (user) {
+    try {
+      const supabase = await createClient();
+      const info = await getStreak(supabase, user.id);
+      streak = info && info.current > 0 ? info.current : null;
+    } catch {
+      streak = null;
+    }
+  }
+
   return (
     <header className="site-header">
       <SiteTitle />
-      <p className="tagline">Nhìn từ • Gõ đúng • Bắn cá • Nhớ từ!</p>
-
-      <nav className="auth-nav" aria-label="Tài khoản">
-        {user ? (
-          <>
-            <span className="auth-user" title={user.email}>
-              👋 {displayName}
-            </span>
-            <Link className="auth-pill" href="/ho-so">
-              Hồ sơ
-            </Link>
-            <SignOutButton />
-          </>
-        ) : (
-          <Link className="auth-pill" href="/dang-nhap">
-            Đăng nhập
-          </Link>
-        )}
-      </nav>
+      <HeaderNav user={user ? { displayName, email: user.email } : null} streak={streak} />
     </header>
   );
 }
@@ -47,6 +42,7 @@ export function SiteHeaderFallback() {
       <SiteTitle />
       <p className="tagline">Nhìn từ • Gõ đúng • Bắn cá • Nhớ từ!</p>
       <nav className="auth-nav" aria-label="Tài khoản">
+        <LanguageSwitcher />
         <span aria-hidden="true">&nbsp;</span>
       </nav>
     </header>

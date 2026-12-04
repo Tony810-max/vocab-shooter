@@ -2,12 +2,11 @@ import Link from "next/link";
 import Faq from "@/components/Faq";
 import GameShell from "@/components/GameShell";
 import { pageMetadata } from "@/lib/seo";
-import { LEVELS, LEVEL_META, TOPIC_LABELS, getWordsByLevel, wordSlug } from "@/lib/vocab";
+import { LEVELS, LEVEL_META, TOPIC_LABELS, VOCAB, getWordsByLevel, wordSlug } from "@/lib/vocab";
 
 export const metadata = pageMetadata({
   title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-  description:
-    "Chơi game bắn cá để học 120 từ vựng tiếng Anh A1–B2: nhìn từ, gõ đúng, bắn cá! Miễn phí, chơi ngay trên trình duyệt, có bàn phím ảo cho điện thoại.",
+  description: `Chơi game bắn cá để học ${VOCAB.length} từ vựng tiếng Anh A1–B2: nhìn từ, gõ đúng, bắn cá! Miễn phí, chơi ngay trên trình duyệt, có bàn phím ảo cho điện thoại.`,
   keywords: [
     "vocab shooter",
     "game học từ vựng",
@@ -21,7 +20,7 @@ export const metadata = pageMetadata({
 const FAQ = [
   {
     q: "Vocab Shooter là game gì?",
-    a: "Vocab Shooter (Xạ thủ bắn từ vựng) là game gõ phím luyện từ vựng tiếng Anh: cá bơi qua màn hình mang theo từ tiếng Anh, bạn gõ đúng từ để bắn hạ cá. Game có 120 từ vựng trình độ A1–B2, chơi miễn phí ngay trên trình duyệt.",
+    a: `Vocab Shooter (Xạ thủ bắn từ vựng) là game gõ phím luyện từ vựng tiếng Anh: cá bơi qua màn hình mang theo từ tiếng Anh, bạn gõ đúng từ để bắn hạ cá. Game có ${VOCAB.length} từ vựng trình độ A1–B2, chơi miễn phí ngay trên trình duyệt.`,
   },
   {
     q: "Chơi Vocab Shooter như thế nào?",
@@ -29,7 +28,7 @@ const FAQ = [
   },
   {
     q: "Game có bao nhiêu từ vựng?",
-    a: "Game có 120 từ vựng tiếng Anh kèm nghĩa tiếng Việt và câu ví dụ, chia đều 30 từ mỗi trình độ A1, A2, B1, B2, thuộc 3 chủ đề Đời sống, Công việc & Học tập, Du lịch.",
+    a: `Game có ${VOCAB.length} từ vựng tiếng Anh kèm nghĩa tiếng Việt và câu ví dụ — 120 từ gốc A1–B2 (30 từ mỗi trình độ) cộng hơn 1.300 từ TOEIC thường gặp, thuộc 3 chủ đề Đời sống, Công việc & Học tập, Du lịch.`,
   },
   {
     q: "Chơi trên điện thoại được không?",
@@ -96,8 +95,8 @@ export default function HomePage() {
         <h2>Vì sao nên chơi Vocab Shooter?</h2>
         <ul>
           <li>
-            <b>120 từ vựng A1–B2</b> kèm nghĩa tiếng Việt và câu ví dụ — học từ trong ngữ cảnh,
-            không học vẹt.
+            <b>{VOCAB.length} từ vựng A1–B2</b> kèm nghĩa tiếng Việt, phiên âm và câu ví dụ — học từ
+            trong ngữ cảnh, không học vẹt.
           </li>
           <li>
             <b>Luyện gõ phím 10 ngón</b> qua vòng lặp nhìn từ → gõ → bắn cá, kèm đo WPM và độ chính
@@ -133,8 +132,8 @@ export default function HomePage() {
           })}
         </div>
         <p>
-          Xem toàn bộ 120 từ tại <Link href="/tu-vung">danh sách từ vựng</Link>. Mỗi từ có trang
-          riêng với nghĩa, ví dụ và nút &ldquo;Chơi từ này trong game&rdquo; — ví dụ:{" "}
+          Xem toàn bộ {VOCAB.length} từ tại <Link href="/tu-vung">danh sách từ vựng</Link>. Mỗi từ
+          có trang riêng với nghĩa, ví dụ và nút &ldquo;Chơi từ này trong game&rdquo; — ví dụ:{" "}
           <Link href={`/tu-vung/b1/${wordSlug("register")}`}>register</Link>,{" "}
           <Link href={`/tu-vung/b1/${wordSlug("inclusion")}`}>inclusion</Link>,{" "}
           <Link href={`/tu-vung/b2/${wordSlug("red herring")}`}>red herring</Link>.

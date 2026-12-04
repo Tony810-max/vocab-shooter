@@ -11,9 +11,9 @@ Vòng lặp đơn giản mà gây nghiện: **nhìn từ → gõ → bắn cá �
 ## Có gì mới ở bản Next.js (v2.0)
 
 Bản này migrate từ site tĩnh (HTML/CSS/JS thuần) sang **Next.js 15 + App Router + TypeScript**,
-giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
+giữ nguyên 100% luật chơi và 120 từ vựng gốc, nhưng thêm:
 
-- **SEO thật:** trang từ vựng (120 trang từ, 4 trang level) + trang cách chơi
+- **SEO thật:** trang từ vựng (1.414 trang từ, 4 trang level) + trang cách chơi
   và chính sách bảo mật đều được **pre-render thành HTML tĩnh** (từ bản v2.1, trang
   chủ và các trang index chuyển sang server-render theo yêu cầu vì header cần
   đọc session — Google vẫn đọc được nội dung đầy đủ, xem mục SEO bên dưới).
@@ -33,6 +33,31 @@ giữ nguyên 100% luật chơi và 120 từ vựng, nhưng thêm:
   ở trang **Hồ sơ** (`/ho-so`). Khách vẫn chơi bình thường, không bị ép đăng nhập.
 - **Deploy đổi sang Vercel (server):** đã bỏ static export vì auth cần server — xem mục
   "Đăng nhập & lưu tiến trình (Supabase)" và "Deploy" bên dưới.
+
+## Có gì mới ở bản v2.2 — TOEIC + đa ngôn ngữ + streak + fix đạn (2026-12-04)
+
+- **Từ vựng TOEIC (1.312 từ):** trích từ file PDF "1500 từ vựng TOEIC thường gặp" bằng
+  `scripts/parse-toeic.py` (dùng `pdftotext -raw`) → `scripts/gen-toeic-ts.py` → `lib/toeic.ts`.
+  Parser tách phiên âm IPA, loại từ, nghĩa và ví dụ; độ khó xếp bằng heuristic (độ dài từ +
+  số âm tiết + cụm từ): A2 86 / B1 513 / B2 713. 18 từ trùng với 120 từ gốc thì giữ bản gốc
+  (chỉ bổ sung phiên âm). Tổng cộng **1.414 từ** → 1.414 trang từ tĩnh + sitemap 1.422 URL.
+  Trang chi tiết từ luôn hiện **phiên âm** (khi có) + loại từ; bảng trang level có thêm cột
+  phiên âm. Chạy lại 2 lệnh trong `scripts/` khi muốn cập nhật dữ liệu TOEIC (không sửa tay
+  `lib/toeic.ts`).
+- **Đa ngôn ngữ Anh–Việt:** nút **VI | EN** ở header đổi ngôn ngữ giao diện (header, game,
+  form đăng nhập/đăng ký/đổi mật khẩu, hồ sơ, nhãn trang từ). Lựa chọn lưu vào cookie
+  `locale` (Server Component đọc để dịch nhãn tĩnh) + localStorage. Từ điển ở `lib/i18n.ts`
+  (thêm key phải thêm đủ 2 ngôn ngữ — TypeScript bắt lỗi nếu thiếu). Nội dung SEO (trang chủ,
+  trang từ, FAQ) giữ tiếng Việt để Google index một bản duy nhất.
+- **Chuỗi ngày chơi (streak, chỉ khi đăng nhập):** chơi xong 1 ván thì chuỗi cập nhật
+  (`POST /api/progress` → bảng `user_streaks`, xem `lib/streak.ts` — "hôm nay" tính theo giờ
+  Việt Nam). Hiện ở header (🔥 N, bấm vào xem hồ sơ), trang Hồ sơ (chuỗi hiện tại / dài nhất)
+  và popup kết thúc game. Cần chạy migration `supabase/migrations/002_streaks.sql` trong
+  Supabase SQL Editor (sau 001); chưa chạy thì streak chỉ không hiện, không lỗi.
+- **Fix đạn bắn cá:** trước đây gõ xong chữ cuối thì cá biến mất ngay, đạn đang bay dở mất
+  mục tiêu và vỡ thành bong bóng. Giờ cá được gõ xong sẽ bơi chậm lại, đạn homing vẫn bám theo,
+  và cá chỉ nổ khi viên đạn bay tới chạm vào (tối đa ~1,3s) — điểm + combo tính lúc đạn chạm
+  cá, không tính lúc gõ. Đạn cũng bay nhanh hơn (950 → 1.250 px/s).
 
 ## Cách chơi / How to play
 
@@ -85,6 +110,9 @@ nhắc đăng nhập nếu đang chơi với tư cách khách).
    nội dung file `supabase/migrations/001_auth_progress.sql` rồi bấm Run.
    File này tạo 2 bảng (`profiles`, `game_sessions`), bật RLS (mỗi user chỉ
    thấy/sửa hàng của chính mình) và trigger tự tạo profile khi có user đăng ký.
+   Sau đó chạy tiếp `supabase/migrations/002_streaks.sql` (bảng `user_streaks`
+   cho tính năng chuỗi ngày chơi — chưa chạy thì streak chỉ không hiện, game
+   và tiến trình vẫn lưu bình thường).
 2. **Đặt biến môi trường** (local: tạo file `.env.local` từ `.env.example`;
    Vercel: Settings → Environment Variables):
    - `NEXT_PUBLIC_SUPABASE_URL` — Project URL (Dashboard → Project Settings → API)
@@ -171,7 +199,7 @@ vocab-shooter/
 │   ├── page.tsx              # Trang chủ: game + nội dung SEO + FAQ
 │   ├── globals.css           # Toàn bộ giao diện (migrate từ css/style.css cũ)
 │   ├── tu-vung/
-│   │   ├── page.tsx          # Index 120 từ theo level
+│   │   ├── page.tsx          # Index toàn bộ từ theo level (số lượng động)
 │   │   ├── [level]/page.tsx  # /tu-vung/a1..b2: bảng 30 từ + ItemList JSON-LD
 │   │   └── [level]/[word]/page.tsx  # /tu-vung/b1/register: WordCard + DefinedTerm JSON-LD
 │   ├── cach-choi/page.tsx    # Hướng dẫn chơi VI+EN
@@ -181,7 +209,7 @@ vocab-shooter/
 │   ├── ho-so/page.tsx        # Hồ sơ: tổng kết + lịch sử chơi (yêu cầu đăng nhập)
 │   ├── auth/callback/route.ts # Đổi code xác nhận email lấy session
 │   ├── api/progress/route.ts # POST lưu ván chơi / GET tổng kết (yêu cầu đăng nhập)
-│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + 120 từ (không gồm trang auth)
+│   ├── sitemap.ts            # Sitemap: trang chính + 4 level + toàn bộ từ (không gồm trang auth)
 │   └── robots.ts             # Robots: allow all + disallow /api/, /auth/, /ho-so + trỏ sitemap
 ├── components/
 │   ├── VocabGame.tsx         # Game canvas (client, tải lười ssr:false)
@@ -197,7 +225,11 @@ vocab-shooter/
 │   ├── SignOutButton.tsx     # Nút đăng xuất (client)
 │   └── AuthForm.tsx          # Form đăng nhập / đăng ký (client)
 ├── lib/
-│   ├── vocab.ts              # 120 từ vựng A1–B2 (type + helpers, nguồn duy nhất)
+│   ├── vocab.ts              # 120 từ gốc A1–B2 + gộp từ TOEIC (type + helpers, nguồn duy nhất)
+│   ├── toeic.ts              # 1.312 từ TOEIC (tạo tự động từ PDF, xem scripts/parse-toeic.py)
+│   ├── i18n.ts               # Từ điển Anh–Việt cho giao diện (VI | EN)
+│   ├── i18n-server.ts        # Đọc cookie `locale` cho Server Component
+│   ├── streak.ts             # Chuỗi ngày chơi: tính theo giờ VN (Asia/Bangkok)
 │   ├── seo.ts                # Helper metadata + JSON-LD (schema-dts, dùng chung mọi trang)
 │   ├── site.ts               # SITE_URL (từ NEXT_PUBLIC_SITE_URL)
 │   ├── ads-config.ts         # Cấu hình AdSense từ biến môi trường
@@ -208,8 +240,11 @@ vocab-shooter/
 ├── middleware.ts             # Làm mới session Supabase + chặn /ho-so khi chưa đăng nhập
 ├── supabase/
 │   └── migrations/
-│       └── 001_auth_progress.sql # Bảng profiles + game_sessions + RLS + trigger (chạy 1 lần)
+│       ├── 001_auth_progress.sql # Bảng profiles + game_sessions + RLS + trigger (chạy 1 lần)
+│       └── 002_streaks.sql       # Bảng user_streaks cho chuỗi ngày chơi (chạy 1 lần, sau 001)
 ├── scripts/
+│   ├── parse-toeic.py        # Parse PDF "1500 từ vựng TOEIC" thành JSON (phiên âm + level)
+│   ├── gen-toeic-ts.py       # JSON → lib/toeic.ts (chạy prettier sau khi gen)
 │   └── generate-og-image.mjs # Tạo public/og-image.png từ og-image.svg (sharp)
 ├── public/
 │   ├── ads.txt               # Khai báo seller AdSense (thay pub-... bằng ID thật)
@@ -262,8 +297,8 @@ framework, thư viện state. Analytics: GA4 qua `components/GoogleAnalytics.tsx
 
 Đã làm:
 
-- **Pre-render tĩnh các trang từ:** 4 trang level + 120 trang từ (SSG) + `sitemap.xml`
-  (128 URL: trang chính + 4 level + 120 từ + `/cach-choi` + `/privacy`) + `robots.txt`
+- **Pre-render tĩnh các trang từ:** 4 trang level + 1.414 trang từ (SSG) + `sitemap.xml`
+  (1.422 URL: trang chính + 4 level + 1.414 từ + `/cach-choi` + `/privacy`) + `robots.txt`
   (chặn `/api/`, `/auth/`, `/ho-so`). Trang chủ, `/tu-vung`, `/cach-choi`, `/privacy` được
   server-render theo yêu cầu (vẫn là HTML đầy đủ cho Google đọc) vì header tài
   khoản cần đọc session ở server — phần header stream qua Suspense để không
@@ -298,12 +333,12 @@ framework, thư viện state. Analytics: GA4 qua `components/GoogleAnalytics.tsx
 Kiểm tra:
 
 ```bash
-npm run build            # phải liệt kê 120 trang từ + 4 trang level (SSG, ● trong bảng routes)
+npm run build            # phải liệt kê 1.414 trang từ + 4 trang level (SSG, ● trong bảng routes)
 npm run start            # rồi curl:
 curl -s http://localhost:3000/ | grep -o "FAQPage"                       # JSON-LD trang chủ
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "đăng ký"    # nội dung pre-render
 curl -s http://localhost:3000/tu-vung/b1/register | grep -o "DefinedTerm" # JSON-LD trang từ
-curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 128 URL
+curl -s http://localhost:3000/sitemap.xml | grep -c "<loc>"              # 1.422 URL
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/ho-so    # 307 -> /dang-nhap?next=/ho-so
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/progress # 401 khi chưa đăng nhập
 curl -s http://localhost:3000/dang-nhap | grep -o "noindex"              # trang auth không index

@@ -1,8 +1,12 @@
-// Từ vựng Vocab Shooter — 120 từ A1–B2 (30 từ mỗi level).
+// Từ vựng Vocab Shooter — 120 từ gốc A1–B2 (30 từ mỗi level) + từ TOEIC.
 // Được migrate từ js/data.js (static site cũ). Thêm từ mới tại đây:
 // { word, meaning (tiếng Việt), example (câu tiếng Anh),
 //   level: "A1"|"A2"|"B1"|"B2", topic: "daily"|"work"|"travel" }
 // Từ có thể chứa khoảng trắng (cụm từ), ví dụ "red herring".
+// Từ TOEIC (file PDF "1500 từ vựng TOEIC thường gặp", 2026-12-04) nằm ở
+// lib/toeic.ts — tạo tự động bằng scripts/parse-toeic.py, KHÔNG sửa tay.
+
+import { TOEIC_VOCAB } from "./toeic";
 
 export type Level = "A1" | "A2" | "B1" | "B2";
 export type Topic = "daily" | "work" | "travel";
@@ -13,6 +17,12 @@ export interface VocabWord {
   example: string;
   level: Level;
   topic: Topic;
+  /** Phiên âm IPA (vd "/əˈreɪn(d)ʒ/") — có ở hầu hết từ TOEIC. */
+  phonetic?: string;
+  /** Loại từ: n (danh từ), v (động từ), adj, adv, ... */
+  pos?: string;
+  /** Nguồn của từ: "core" (120 từ gốc) hay "toeic-1500". */
+  source?: "core" | "toeic-1500";
 }
 
 export const LEVELS: Level[] = ["A1", "A2", "B1", "B2"];
@@ -42,7 +52,44 @@ export const TOPIC_LABELS: Record<Topic, string> = {
   travel: "Du lịch",
 };
 
-export const VOCAB: VocabWord[] = [
+/** Tên trình độ / chủ đề bằng tiếng Anh (cho giao diện EN). */
+export const LEVEL_NAMES_EN: Record<Level, string> = {
+  A1: "Basic",
+  A2: "Elementary",
+  B1: "Intermediate",
+  B2: "Upper-intermediate",
+};
+
+export const LEVEL_DESCS_EN: Record<Level, string> = {
+  A1: "Basic words: objects, animals, family, colours — first steps in English.",
+  A2: "Elementary words: travel, markets, weather, feelings — everyday communication.",
+  B1: "Intermediate words: work, study, society — expressing opinions clearly.",
+  B2: "Upper-intermediate words: academic language, debate, abstract ideas.",
+};
+
+export const TOPIC_LABELS_EN: Record<Topic, string> = {
+  daily: "Daily life",
+  work: "Work & Study",
+  travel: "Travel",
+};
+
+/** Nhãn tiếng Việt cho loại từ (pos) — dùng ở trang chi tiết từ. */
+export const POS_LABELS: Record<string, string> = {
+  n: "Danh từ",
+  v: "Động từ",
+  adj: "Tính từ",
+  adv: "Trạng từ",
+  pron: "Đại từ",
+  phr: "Cụm động từ",
+  idiom: "Thành ngữ",
+  prep: "Giới từ",
+  conj: "Liên từ",
+  det: "Mạo từ / Từ hạn định",
+  num: "Số từ",
+  aux: "Trợ động từ",
+};
+
+const CORE_VOCAB: VocabWord[] = [
   {
     word: "apple",
     meaning: "quả táo",
@@ -883,6 +930,29 @@ export const VOCAB: VocabWord[] = [
     level: "B2",
     topic: "daily",
   },
+];
+
+const TOEIC_BY_WORD = new Map(TOEIC_VOCAB.map((w) => [w.word, w]));
+
+/** 120 từ gốc, bổ sung phiên âm + loại từ từ TOEIC khi có (giữ nguyên
+ *  nghĩa, ví dụ và level gốc — TOEIC chỉ bổ sung, không ghi đè). */
+function enrichCore(w: VocabWord): VocabWord {
+  const t = TOEIC_BY_WORD.get(w.word);
+  if (!t) return { ...w, source: "core" as const };
+  return {
+    ...w,
+    phonetic: t.phonetic ?? undefined,
+    pos: t.pos ?? undefined,
+    source: "core" as const,
+  };
+}
+
+const CORE_WORDS = new Set(CORE_VOCAB.map((w) => w.word));
+
+/** Toàn bộ từ vựng: 120 từ gốc + từ TOEIC (trừ từ trùng với từ gốc). */
+export const VOCAB: VocabWord[] = [
+  ...CORE_VOCAB.map(enrichCore),
+  ...TOEIC_VOCAB.filter((w) => !CORE_WORDS.has(w.word)),
 ];
 
 /** Slug của một từ: chữ thường, khoảng trắng thành dấu gạch ngang. */

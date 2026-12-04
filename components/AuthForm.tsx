@@ -10,27 +10,47 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/LanguageProvider";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { Locale } from "@/lib/i18n";
 
 type Mode = "login" | "register" | "forgot";
 
-/** Dịch lỗi Supabase sang tiếng Việt dễ hiểu. */
-function translateError(message: string): string {
+/** Dịch lỗi Supabase sang ngôn ngữ giao diện, câu chữ dễ hiểu. */
+function translateError(message: string, locale: Locale): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Email hoặc mật khẩu chưa đúng.";
+  const en = locale === "en";
+  if (m.includes("invalid login credentials"))
+    return en ? "Email or password is incorrect." : "Email hoặc mật khẩu chưa đúng.";
   if (m.includes("email not confirmed"))
-    return "Email này chưa được xác nhận. Hãy kiểm tra hộp thư và bấm link xác nhận.";
+    return en
+      ? "This email isn't confirmed yet. Check your inbox and click the confirmation link."
+      : "Email này chưa được xác nhận. Hãy kiểm tra hộp thư và bấm link xác nhận.";
   if (m.includes("user already registered") || m.includes("already registered"))
-    return "Email này đã có tài khoản. Hãy đăng nhập.";
-  if (m.includes("password should be at least 6")) return "Mật khẩu phải có ít nhất 6 ký tự.";
-  if (m.includes("invalid format") && m.includes("email")) return "Email chưa đúng định dạng.";
+    return en
+      ? "This email already has an account. Please log in."
+      : "Email này đã có tài khoản. Hãy đăng nhập.";
+  if (m.includes("password should be at least 6"))
+    return en ? "Password must be at least 6 characters." : "Mật khẩu phải có ít nhất 6 ký tự.";
+  if (m.includes("invalid format") && m.includes("email"))
+    return en ? "Email format is invalid." : "Email chưa đúng định dạng.";
   if (m.includes("email rate limit") || m.includes("rate limit"))
-    return "Bạn thử quá nhiều lần. Hãy chờ vài phút rồi thử lại.";
+    return en
+      ? "Too many attempts. Please wait a few minutes and try again."
+      : "Bạn thử quá nhiều lần. Hãy chờ vài phút rồi thử lại.";
   if (m.includes("email link is invalid") || m.includes("expired"))
-    return "Link xác nhận đã hết hạn hoặc không hợp lệ. Hãy đăng ký lại.";
+    return en
+      ? "The confirmation link expired or is invalid. Please sign up again."
+      : "Link xác nhận đã hết hạn hoặc không hợp lệ. Hãy đăng ký lại.";
   if (m.includes("fetch") || m.includes("network") || m.includes("failed to fetch"))
-    return "Không kết nối được tới máy chủ đăng nhập. Kiểm tra mạng rồi thử lại.";
-  return message.length > 0 && message.length <= 200 ? message : "Đã có lỗi xảy ra. Hãy thử lại.";
+    return en
+      ? "Couldn't reach the login server. Check your connection and try again."
+      : "Không kết nối được tới máy chủ đăng nhập. Kiểm tra mạng rồi thử lại.";
+  return message.length > 0 && message.length <= 200
+    ? message
+    : en
+      ? "Something went wrong. Please try again."
+      : "Đã có lỗi xảy ra. Hãy thử lại.";
 }
 
 function EyeIcon({ off }: { off: boolean }) {
@@ -61,6 +81,7 @@ export default function AuthForm({
   next?: string;
 }) {
   const router = useRouter();
+  const { t, locale } = useLanguage();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -103,13 +124,11 @@ export default function AuthForm({
     setError("");
     setResent(false);
     if (!isSupabaseConfigured()) {
-      setError(
-        "Chưa cấu hình Supabase: thiếu NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-      );
+      setError(t("supabaseMissing"));
       return;
     }
     if (mode !== "forgot" && password.length < 6) {
-      setError("Mật khẩu phải có ít nhất 6 ký tự.");
+      setError(t("passwordMin6"));
       return;
     }
     setLoading(true);
@@ -121,7 +140,7 @@ export default function AuthForm({
           password,
         });
         if (signInError) {
-          setError(translateError(signInError.message));
+          setError(translateError(signInError.message, locale));
           return;
         }
         router.push(redirectTo);
@@ -136,7 +155,7 @@ export default function AuthForm({
           },
         });
         if (signUpError) {
-          setError(translateError(signUpError.message));
+          setError(translateError(signUpError.message, locale));
           return;
         }
         if (data.session) {
@@ -151,7 +170,7 @@ export default function AuthForm({
           redirectTo: `${window.location.origin}/auth/callback?next=/ho-so`,
         });
         if (resetError) {
-          setError(translateError(resetError.message));
+          setError(translateError(resetError.message, locale));
           return;
         }
         setSentEmail("reset");
@@ -167,32 +186,22 @@ export default function AuthForm({
         <div className="auth-check" aria-hidden="true">
           ✓
         </div>
-        <h2>Kiểm tra email của bạn</h2>
+        <h2>{t("checkEmail")}</h2>
         <p className="auth-sub">
-          {sentEmail === "signup" ? (
-            <>
-              Mình đã gửi email xác nhận tới <b>{email}</b>. Bấm vào link trong email để kích hoạt
-              tài khoản rồi đăng nhập.
-            </>
-          ) : (
-            <>
-              Mình đã gửi link đặt lại mật khẩu tới <b>{email}</b>. Bấm vào link trong email, bạn sẽ
-              được đăng nhập và có thể đổi mật khẩu mới ở trang Hồ sơ.
-            </>
-          )}
+          {sentEmail === "signup" ? t("signupSent", { email }) : t("resetSent", { email })}
         </p>
-        <p className="auth-sub">Chưa thấy email? Kiểm tra cả mục Spam / Quảng cáo nhé.</p>
+        <p className="auth-sub">{t("checkSpam")}</p>
         {resent && (
           <p className="auth-success-note" role="status">
-            Đã gửi lại email rồi nhé.
+            {t("resentNote")}
           </p>
         )}
         <button className="btn btn-big" type="button" onClick={resendEmail} disabled={loading}>
-          {loading ? "Đang gửi…" : "Gửi lại email"}
+          {loading ? t("sending") : t("resendEmail")}
         </button>
         <p className="auth-switch">
           <button type="button" className="link-button" onClick={() => switchMode("login")}>
-            Quay lại đăng nhập
+            {t("backToLogin")}
           </button>
         </p>
       </div>
@@ -214,7 +223,7 @@ export default function AuthForm({
             className={mode === "login" ? "auth-tab-active" : ""}
             onClick={() => switchMode("login")}
           >
-            Đăng nhập
+            {t("loginTab")}
           </button>
           <button
             type="button"
@@ -223,28 +232,28 @@ export default function AuthForm({
             className={mode === "register" ? "auth-tab-active" : ""}
             onClick={() => switchMode("register")}
           >
-            Đăng ký
+            {t("registerTab")}
           </button>
         </div>
       ) : (
-        <h2>Quên mật khẩu</h2>
+        <h2>{t("forgotTitle")}</h2>
       )}
 
       <p className="auth-sub">
-        {mode === "login" && "Đăng nhập để lưu tiến trình chơi, điểm cao và từ đã học."}
-        {mode === "register" && "Tạo tài khoản miễn phí để lưu tiến trình chơi trên mọi thiết bị."}
-        {mode === "forgot" && "Nhập email đăng ký, mình sẽ gửi cho bạn link để đặt lại mật khẩu."}
+        {mode === "login" && t("loginSub")}
+        {mode === "register" && t("registerSub")}
+        {mode === "forgot" && t("forgotSub")}
       </p>
 
       <form onSubmit={onSubmit} noValidate>
         {mode === "register" && (
           <label className="auth-field">
-            Tên hiển thị (không bắt buộc)
+            {t("displayNameLabel")}
             <input
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="VD: Quang Vũ"
+              placeholder={t("displayNamePh")}
               autoComplete="name"
               maxLength={60}
             />
@@ -266,13 +275,13 @@ export default function AuthForm({
         {mode !== "forgot" && (
           <>
             <label className="auth-field">
-              Mật khẩu
+              {t("passwordLabel")}
               <span className="auth-pass-wrap">
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Ít nhất 6 ký tự"
+                  placeholder={t("passwordPh")}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   required
                   minLength={6}
@@ -281,20 +290,18 @@ export default function AuthForm({
                   type="button"
                   className="auth-pass-toggle"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                  title={showPassword ? t("hidePassword") : t("showPassword")}
                 >
                   <EyeIcon off={!showPassword} />
                 </button>
               </span>
             </label>
-            {mode === "register" && (
-              <p className="auth-hint">Mật khẩu ít nhất 6 ký tự. Nên dùng cả chữ và số.</p>
-            )}
+            {mode === "register" && <p className="auth-hint">{t("passwordHint")}</p>}
             {mode === "login" && (
               <p className="auth-row">
                 <button type="button" className="link-button" onClick={() => switchMode("forgot")}>
-                  Quên mật khẩu?
+                  {t("forgotLink")}
                 </button>
               </p>
             )}
@@ -310,14 +317,14 @@ export default function AuthForm({
         <button className="btn btn-big" type="submit" disabled={loading}>
           {loading ? (
             <>
-              <span className="btn-spinner" aria-hidden="true" /> Đang xử lý…
+              <span className="btn-spinner" aria-hidden="true" /> {t("processing")}
             </>
           ) : mode === "login" ? (
-            "Đăng nhập"
+            t("loginTab")
           ) : mode === "register" ? (
-            "Tạo tài khoản"
+            t("createAccount")
           ) : (
-            "Gửi link đặt lại mật khẩu"
+            t("sendResetLink")
           )}
         </button>
       </form>
@@ -325,7 +332,7 @@ export default function AuthForm({
       {mode === "forgot" && (
         <p className="auth-switch">
           <button type="button" className="link-button" onClick={() => switchMode("login")}>
-            ← Quay lại đăng nhập
+            ← {t("backToLogin")}
           </button>
         </p>
       )}
@@ -333,16 +340,16 @@ export default function AuthForm({
         <p className="auth-switch">
           {mode === "login" ? (
             <>
-              Chưa có tài khoản?{" "}
+              {t("noAccount")}{" "}
               <Link href="/dang-ky" onClick={() => switchMode("register")}>
-                Đăng ký miễn phí
+                {t("registerFree")}
               </Link>
             </>
           ) : (
             <>
-              Đã có tài khoản?{" "}
+              {t("haveAccount")}{" "}
               <Link href="/dang-nhap" onClick={() => switchMode("login")}>
-                Đăng nhập
+                {t("loginTab")}
               </Link>
             </>
           )}

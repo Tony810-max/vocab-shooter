@@ -8,7 +8,7 @@ import type {
   WithContext,
 } from "schema-dts";
 import { SITE_URL } from "./site";
-import { wordSlug, type VocabWord } from "./vocab";
+import { VOCAB, wordSlug, type VocabWord } from "./vocab";
 
 export const OG_IMAGE = {
   url: "/og-image.png",
@@ -68,8 +68,7 @@ export function webApplicationJsonLd(): WithContext<WebApplication> {
     applicationCategory: "EducationalApplication",
     operatingSystem: "Web",
     inLanguage: ["vi", "en"],
-    description:
-      "Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2.",
+    description: `Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2.`,
     offers: { "@type": "Offer", price: "0", priceCurrency: "VND" },
     author: { "@type": "Organization", name: "Vocab Shooter" },
   };

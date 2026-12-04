@@ -1,34 +1,61 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { LEVEL_META, TOPIC_LABELS, wordSlug, type VocabWord } from "@/lib/vocab";
+import { getServerT } from "@/lib/i18n-server";
+import {
+  LEVEL_META,
+  LEVEL_NAMES_EN,
+  POS_LABELS,
+  TOPIC_LABELS,
+  TOPIC_LABELS_EN,
+  wordSlug,
+  type VocabWord,
+} from "@/lib/vocab";
 
-/** Thẻ chi tiết một từ vựng: từ, nghĩa, ví dụ, level, topic + nút chơi từ này. */
-export default function WordCard({ word }: { word: VocabWord }) {
+/** Thẻ chi tiết một từ vựng: từ, phiên âm, loại từ, nghĩa, ví dụ, level,
+ *  topic + nút chơi từ này. Phiên âm luôn hiện khi có (hầu hết từ TOEIC
+ *  đều có phiên âm IPA trong file PDF gốc). Nhãn giao diện dịch theo
+ *  cookie `locale`; bản thân từ/nghĩa/ví dụ giữ nguyên. */
+export default async function WordCard({ word }: { word: VocabWord }) {
+  const { locale, t } = await getServerT();
+  const levelLabel =
+    locale === "en"
+      ? `${word.level} — ${LEVEL_NAMES_EN[word.level]}`
+      : LEVEL_META[word.level].label;
+  const topicLabel = locale === "en" ? TOPIC_LABELS_EN[word.topic] : TOPIC_LABELS[word.topic];
   return (
     <article className="word-card">
       <h1 className="word-big">{word.word}</h1>
+      {word.phonetic && (
+        <p className="phonetic">
+          {word.phonetic}
+          {word.pos && (
+            <>
+              {" • "}
+              {POS_LABELS[word.pos] ?? word.pos}
+            </>
+          )}
+        </p>
+      )}
+      {!word.phonetic && word.pos && <p className="phonetic">{POS_LABELS[word.pos] ?? word.pos}</p>}
       <p className="meaning">
-        <b>Nghĩa:</b> {word.meaning}
+        <b>{t("meaningLabel")}:</b> {word.meaning}
       </p>
-      <p className="example">
-        <b>Ví dụ:</b> “{word.example}”
-      </p>
+      {word.example && (
+        <p className="example">
+          <b>{t("exampleLabel")}:</b> “{word.example}”
+        </p>
+      )}
       <p className="meta">
-        Trình độ:{" "}
-        <Link href={`/tu-vung/${word.level.toLowerCase()}`}>
-          {word.level} — {LEVEL_META[word.level].label}
-        </Link>{" "}
-        • Chủ đề: {TOPIC_LABELS[word.topic]}
+        {t("levelLabel")}: <Link href={`/tu-vung/${word.level.toLowerCase()}`}>{levelLabel}</Link> •{" "}
+        {t("topicLabel")}: {topicLabel}
+        {word.source === "toeic-1500" && ` • ${t("toeicWord")}`}
       </p>
       <p>
         <Link className={clsx("btn", "btn-big")} href={`/?word=${wordSlug(word.word)}#game`}>
-          ▶ Chơi từ này trong game
+          ▶ {t("playThisWord")}
         </Link>
       </p>
-      <p>
-        Bấm nút trên để mở game với từ <b>{word.word}</b> là con cá đầu tiên — gõ đúng từ để bắn hạ
-        nó!
-      </p>
+      <p>{t("playThisWordHint", { word: word.word })}</p>
     </article>
   );
 }

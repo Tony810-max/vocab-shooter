@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import WordCard from "@/components/WordCard";
+import { getServerT } from "@/lib/i18n-server";
 import { breadcrumbJsonLd, definedTermJsonLd, pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
-import { VOCAB, getRelatedWords, getWordBySlug, wordSlug } from "@/lib/vocab";
+import { VOCAB, getRelatedWords, getWordBySlug, getWordsByLevel, wordSlug } from "@/lib/vocab";
 
 export function generateStaticParams() {
   return VOCAB.map((w) => ({
@@ -39,6 +40,7 @@ export default async function WordPage({
   const { level, word: slug } = await params;
   const w = getWordBySlug(level, slug);
   if (!w) notFound();
+  const { t } = await getServerT();
   const related = getRelatedWords(w, 6);
   const levelUrl = `${SITE_URL}/tu-vung/${w.level.toLowerCase()}`;
   const wordUrl = `${levelUrl}/${wordSlug(w.word)}`;
@@ -48,8 +50,8 @@ export default async function WordPage({
       <div className="page-head">
         <Breadcrumbs
           items={[
-            { name: "Trang chủ", href: "/" },
-            { name: "Từ vựng", href: "/tu-vung" },
+            { name: t("home"), href: "/" },
+            { name: t("vocabNav"), href: "/tu-vung" },
             { name: w.level, href: `/tu-vung/${w.level.toLowerCase()}` },
             { name: w.word },
           ]}
@@ -59,7 +61,7 @@ export default async function WordPage({
       <section className="seo-section">
         <WordCard word={w} />
 
-        <h2>Từ cùng trình độ {w.level}</h2>
+        <h2>{t("relatedWords", { level: w.level })}</h2>
         <ul className="word-list">
           {related.map((r) => (
             <li key={r.word}>
@@ -68,8 +70,11 @@ export default async function WordPage({
           ))}
         </ul>
         <p>
-          <Link href={`/tu-vung/${w.level.toLowerCase()}`}>Xem tất cả 30 từ {w.level}</Link> •{" "}
-          <Link href="/tu-vung">Tất cả 120 từ</Link> • <Link href="/">Chơi game</Link>
+          <Link href={`/tu-vung/${w.level.toLowerCase()}`}>
+            {t("viewAllLevel", { n: getWordsByLevel(w.level).length, level: w.level })}
+          </Link>{" "}
+          • <Link href="/tu-vung">{t("allWords", { n: VOCAB.length })}</Link> •{" "}
+          <Link href="/">{t("playNow")}</Link>
         </p>
       </section>
 

@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getProgressSummary } from "@/lib/progress";
+import { bangkokDate, nextStreak } from "@/lib/streak";
 
 interface ProgressWord {
   word: string;
@@ -77,7 +78,38 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
-  return NextResponse.json({ ok: true }, { status: 201 });
+
+  // Cập nhật chuỗi ngày chơi (best-effort: nếu chưa chạy migration 002 thì
+  // bảng chưa có — bỏ qua, ván game vẫn được tính là đã lưu).
+  let streak: { current: number; longest: number } | null = null;
+  try {
+    const today = bangkokDate();
+    const yesterday = bangkokDate(-1);
+    const { data: prev } = await supabase
+      .from("user_streaks")
+      .select("current_streak, longest_streak, last_played_date")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    streak = nextStreak(
+      prev as {
+        current_streak: number;
+        longest_streak: number;
+        last_played_date: string | null;
+      } | null,
+      today,
+      yesterday,
+    );
+    await supabase.from("user_streaks").upsert({
+      user_id: user.id,
+      current_streak: streak.current,
+      longest_streak: streak.longest,
+      last_played_date: today,
+      updated_at: new Date().toISOString(),
+    });
+  } catch {
+    streak = null;
+  }
+  return NextResponse.json({ ok: true, streak }, { status: 201 });
 }
 
 export async function GET() {

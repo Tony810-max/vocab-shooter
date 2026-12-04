@@ -97,7 +97,7 @@ export default function HowToPlayPage() {
         </ol>
 
         <p>
-          <Link href="/">▶ Chơi ngay</Link> • <Link href="/tu-vung">Xem 120 từ vựng A1–B2</Link>
+          <Link href="/">▶ Chơi ngay</Link> • <Link href="/tu-vung">Xem toàn bộ từ vựng A1–B2</Link>
         </p>
       </section>
     </>

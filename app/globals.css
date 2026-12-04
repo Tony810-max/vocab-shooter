@@ -528,6 +528,12 @@ body {
   color: #ffe14d;
   margin: 0 0 6px;
 }
+.word-card .phonetic {
+  font-size: 1.15rem;
+  color: #7dd3fc;
+  margin: 2px 0 8px;
+  letter-spacing: 0.02em;
+}
 .word-card .meaning {
   font-size: 1.25rem;
   margin: 4px 0;
@@ -714,6 +720,35 @@ body {
 .auth-user {
   color: #cfeeff;
   font-weight: 600;
+}
+
+/* Nút đổi ngôn ngữ VI | EN + lửa streak trên header. */
+.lang-switcher {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.lang-switcher button {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.lang-switcher button.lang-active {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffe14d;
+}
+.streak-flame {
+  font-weight: 800;
+  color: #ffb020;
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 176, 32, 0.15);
 }
 .link-button {
   background: none;

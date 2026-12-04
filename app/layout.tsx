@@ -5,10 +5,12 @@ import Link from "next/link";
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
+import { LanguageProvider } from "@/components/LanguageProvider";
 import SiteHeader, { SiteHeaderFallback } from "@/components/SiteHeader";
 import { hasRealClientId } from "@/lib/ads-config";
 import { OG_IMAGE, webApplicationJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
+import { VOCAB } from "@/lib/vocab";
 
 // Font tiếng Việt (next/font, display:swap): tải ở build-time, không <link> ngoài.
 const beVietnamPro = Be_Vietnam_Pro({
@@ -23,8 +25,7 @@ export const metadata: Metadata = {
     default: "Vocab Shooter — Xạ thủ bắn từ vựng",
     template: "%s | Vocab Shooter — Xạ thủ bắn từ vựng",
   },
-  description:
-    "Vocab Shooter — Xạ thủ bắn từ vựng: game gõ từ tiếng Anh dưới đáy biển. Nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 vui như chơi game, miễn phí.",
+  description: `Vocab Shooter — Xạ thủ bắn từ vựng: game gõ từ tiếng Anh dưới đáy biển. Nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 vui như chơi game, miễn phí.`,
   keywords: [
     "vocab shooter",
     "học từ vựng tiếng anh",
@@ -43,15 +44,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: "Vocab Shooter",
     title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-    description:
-      "Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 miễn phí.",
+    description: `Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 miễn phí.`,
     images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-    description:
-      "Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện 120 từ vựng A1–B2 miễn phí.",
+    description: `Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 miễn phí.`,
     images: [OG_IMAGE.url],
   },
 };
@@ -72,13 +71,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* GA4: chỉ tải khi đã set NEXT_PUBLIC_GA_MEASUREMENT_ID. */}
         <GoogleAnalytics />
         <JsonLd data={webApplicationJsonLd()} />
-        {/* Header lấy user ở server (không flash sai trạng thái). Bọc trong
-            Suspense để phần còn lại của trang vẫn pre-render tĩnh được. */}
-        <Suspense fallback={<SiteHeaderFallback />}>
-          <SiteHeader />
-        </Suspense>
+        {/* LanguageProvider: nút VI | EN ở header đổi ngôn ngữ giao diện
+            (game, form đăng nhập, hồ sơ, nhãn trang từ). Nội dung SEO giữ
+            tiếng Việt. Header lấy user ở server (không flash sai trạng thái).
+            Bọc trong Suspense để phần còn lại của trang vẫn pre-render tĩnh được. */}
+        <LanguageProvider>
+          <Suspense fallback={<SiteHeaderFallback />}>
+            <SiteHeader />
+          </Suspense>
 
-        <main>{children}</main>
+          <main>{children}</main>
+        </LanguageProvider>
 
         <footer className="site-footer">
           <nav className="footer-nav" aria-label="Điều hướng chính">
