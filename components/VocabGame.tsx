@@ -156,6 +156,10 @@ export default function VocabGame({
     startTime: 0,
     elapsedMs: 0,
     target: null as Fish | null,
+    // Từ vừa gõ xong gần nhất — thanh nghĩa giữ lại từ này thay vì quay về
+    // câu hướng dẫn, để người chơi đọc nghĩa rõ hơn; chỉ thay khi gõ xong
+    // từ khác (xem updateHUD).
+    lastCaught: null as VocabWord | null,
     missedWords: [] as VocabWord[],
     caughtWords: [] as VocabWord[],
     spawnTimer: 0,
@@ -275,9 +279,15 @@ export default function VocabGame({
       wpm: wpm(),
       accuracy: accuracy(),
       progress: Math.round((s.catchesInLevel / CATCHES_PER_LEVEL) * 100),
+      // Đang gõ từ nào thì hiện nghĩa từ đó; gõ xong thì giữ nguyên nghĩa
+      // từ vừa xong (lastCaught) thay vì quay về câu hướng dẫn — chỉ thay
+      // khi người chơi nhắm/gõ xong từ khác. Chưa gõ xong từ nào thì hiện
+      // câu hướng dẫn như cũ.
       targetText: s.target
         ? `${s.target.vocab.word}  —  ${s.target.vocab.meaning}`
-        : t("targetType"),
+        : s.lastCaught
+          ? `${s.lastCaught.word}  —  ${s.lastCaught.meaning}`
+          : t("targetType"),
     };
     const prev = lastHudRef.current;
     if (!prev || JSON.stringify(prev) !== JSON.stringify(next)) {
@@ -766,6 +776,8 @@ export default function VocabGame({
         done.caught = true;
         done.dying = 0.5;
         done.flash = 1;
+        // Lưu từ vừa gõ xong để thanh nghĩa giữ lại (xem updateHUD).
+        s.lastCaught = done.vocab;
         s.target = null;
       }
     } else {
@@ -853,6 +865,7 @@ export default function VocabGame({
     s.correctChars = 0;
     s.mistakes = 0;
     s.target = null;
+    s.lastCaught = null;
     s.spawnTimer = 500;
     s.startTime = Date.now();
     s.elapsedMs = 0;
