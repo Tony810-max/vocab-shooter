@@ -5,14 +5,22 @@ import { pageMetadata } from "@/lib/seo";
 import { LEVELS, LEVEL_META, TOPIC_LABELS, VOCAB, getWordsByLevel, wordSlug } from "@/lib/vocab";
 
 export const metadata = pageMetadata({
-  title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-  description: `Chơi game bắn cá để học ${VOCAB.length} từ vựng tiếng Anh A1–B2: nhìn từ, gõ đúng, bắn cá! Miễn phí, chơi ngay trên trình duyệt, có bàn phím ảo cho điện thoại.`,
+  // Tiêu đề trang chủ = tiêu đề mặc định ở layout (Next.js không ghép thêm
+  // hậu tố template khi tiêu đề bằng đúng default) — giữ 2 chỗ này giống
+  // nhau khi đổi tiêu đề.
+  title: "Vocab Shooter — Game Học Từ Vựng Tiếng Anh Miễn Phí",
+  description: `Chơi trò chơi bắn cá để học ${VOCAB.length} từ vựng tiếng Anh A1–B2: nhìn từ, gõ đúng, bắn cá! Miễn phí, chơi ngay trên trình duyệt, có bàn phím ảo cho điện thoại.`,
   keywords: [
     "vocab shooter",
     "game học từ vựng",
+    "game từ vựng tiếng anh",
+    "trò chơi học từ vựng",
+    "game gõ từ tiếng anh",
     "từ vựng tiếng anh A1 B2",
     "typing game tiếng anh",
     "học tiếng anh qua game",
+    "học từ vựng qua game",
+    "game toeic từ vựng",
   ],
   canonical: "/",
 });

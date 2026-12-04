@@ -2,7 +2,9 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Chính sách bảo mật — Vocab Shooter",
+  // Không ghi tên brand ở đây: template ở layout tự thêm
+  // " | Vocab Shooter — Xạ thủ bắn từ vựng" (trước đây bị lặp tên 2 lần).
+  title: "Chính sách bảo mật",
   description:
     "Chính sách bảo mật của Vocab Shooter: game không thu thập thông tin cá nhân, điểm cao nhất chỉ lưu trên trình duyệt của bạn. Thông tin về Google AdSense và cookie.",
   canonical: "/privacy",

@@ -25,9 +25,16 @@ export async function generateMetadata({
   const w = getWordBySlug(level, slug);
   if (!w) return {};
   return pageMetadata({
-    title: `${w.word} — nghĩa tiếng Việt, ví dụ`,
+    // Mẫu "X nghĩa là gì?" đúng với cách người Việt search từ mới.
+    title: `${w.word} nghĩa là gì? Ví dụ, phát âm (${w.level})`,
     description: `${w.word} nghĩa là “${w.meaning}”. Ví dụ: ${w.example} Từ vựng ${w.level} trong game Vocab Shooter — chơi ngay từ này trong game!`,
-    keywords: [w.word, `từ vựng ${w.level.toLowerCase()}`, "nghĩa tiếng việt", "học từ vựng"],
+    keywords: [
+      w.word,
+      `${w.word} nghĩa là gì`,
+      `từ vựng ${w.level.toLowerCase()}`,
+      "nghĩa tiếng việt",
+      "học từ vựng",
+    ],
     canonical: `/tu-vung/${w.level.toLowerCase()}/${wordSlug(w.word)}`,
   });
 }

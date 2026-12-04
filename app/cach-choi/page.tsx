@@ -2,7 +2,9 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Cách chơi Vocab Shooter — Xạ thủ bắn từ vựng",
+  // Không ghi tên brand ở đây: template ở layout tự thêm
+  // " | Vocab Shooter — Xạ thủ bắn từ vựng" (trước đây bị lặp tên 2 lần).
+  title: "Cách chơi game học từ vựng",
   description:
     "Hướng dẫn chơi Vocab Shooter: chọn trình độ và chủ đề, gõ từ tiếng Anh để bắn cá, combo x5, lên level mỗi 8 cá. Phím tắt Esc tạm dừng/tiếp tục, Enter bắt đầu. Chơi được trên điện thoại.",
   keywords: ["cách chơi vocab shooter", "hướng dẫn chơi game từ vựng", "game gõ phím"],

@@ -22,12 +22,16 @@ const beVietnamPro = Be_Vietnam_Pro({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vocab Shooter — Xạ thủ bắn từ vựng",
+    // Phải giống hệt tiêu đề trang chủ (app/page.tsx): Next.js không ghép
+    // hậu tố template khi tiêu đề bằng đúng default.
+    default: "Vocab Shooter — Game Học Từ Vựng Tiếng Anh Miễn Phí",
     template: "%s | Vocab Shooter — Xạ thủ bắn từ vựng",
   },
-  description: `Vocab Shooter — Xạ thủ bắn từ vựng: game gõ từ tiếng Anh dưới đáy biển. Nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 vui như chơi game, miễn phí.`,
+  description: `Vocab Shooter — game học từ vựng tiếng Anh miễn phí: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 vui như chơi game, ngay trên trình duyệt.`,
   keywords: [
     "vocab shooter",
+    "game học từ vựng",
+    "game từ vựng tiếng anh",
     "học từ vựng tiếng anh",
     "game học tiếng anh",
     "từ vựng A1 A2 B1 B2",
@@ -43,14 +47,14 @@ export const metadata: Metadata = {
     locale: "vi_VN",
     url: SITE_URL,
     siteName: "Vocab Shooter",
-    title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-    description: `Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 miễn phí.`,
+    title: "Vocab Shooter — Game Học Từ Vựng Tiếng Anh Miễn Phí",
+    description: `Game học từ vựng tiếng Anh miễn phí: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 ngay trên trình duyệt.`,
     images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vocab Shooter — Xạ thủ bắn từ vựng",
-    description: `Game gõ từ tiếng Anh dưới đáy biển: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 miễn phí.`,
+    title: "Vocab Shooter — Game Học Từ Vựng Tiếng Anh Miễn Phí",
+    description: `Game học từ vựng tiếng Anh miễn phí: nhìn từ, gõ đúng, bắn cá! Luyện ${VOCAB.length} từ vựng A1–B2 ngay trên trình duyệt.`,
     images: [OG_IMAGE.url],
   },
 };
