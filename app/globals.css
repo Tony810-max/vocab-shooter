@@ -279,6 +279,59 @@ body {
   margin: 0;
   padding: 8px 0;
 }
+/* Danh sách từ ở popup kết thúc: nút Xem thêm / Thu gọn + danh sách mở
+ * rộng tự cuộn trong để popup không dài ra đẩy quảng cáo khỏi màn hình. */
+.go-more {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: #ffe14d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.go-more:hover {
+  text-decoration: underline;
+}
+.go-word-list-expanded {
+  max-height: 210px;
+  overflow-y: auto;
+}
+/* Chọn mức độ chơi ở menu: 3 nút Dễ / Trung bình / Khó */
+.difficulty {
+  margin: 14px 0 4px;
+  text-align: center;
+}
+.difficulty-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: #bfe9ff;
+}
+.difficulty-btns {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.difficulty-btns button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.difficulty-btns button.diff-active {
+  background: #ffe14d;
+  border-color: #ffe14d;
+  color: #0b2540;
+}
 /* Quảng cáo ngay dưới nút Chơi lại, bên trong popup kết thúc */
 .game-over-ad {
   margin-top: 14px;

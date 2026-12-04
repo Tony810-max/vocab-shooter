@@ -16,6 +16,11 @@ const TOPIC_NAMES: Record<Locale, Record<Topic | "all", string>> = {
   vi: { all: "Tất cả", daily: "Đời sống", work: "Công việc & Học tập", travel: "Du lịch" },
   en: { all: "All", daily: "Daily life", work: "Work & Study", travel: "Travel" },
 };
+const DIFFICULTY_NAMES: Record<Locale, Record<Difficulty, string>> = {
+  vi: { easy: "Dễ", medium: "Trung bình", hard: "Khó" },
+  en: { easy: "Easy", medium: "Medium", hard: "Hard" },
+};
+const DIFFICULTY_ICON: Record<Difficulty, string> = { easy: "🟢", medium: "🟡", hard: "🔴" };
 
 // ---------- Hằng số (giữ nguyên từ game.js gốc) ----------
 const W = 960;
@@ -25,6 +30,17 @@ const CATCHES_PER_LEVEL = 8;
 const BASE_SCORE = 10;
 const BULLET_SPEED = 1250; // Đạn bay nhanh để chạm cá gần như ngay sau khi gõ
 const FISH_COLORS = ["#ff9f43", "#ff6b81", "#feca57", "#48dbfb", "#a29bfe", "#1dd1a1", "#ff7f50"];
+
+// ---------- Mức độ chơi (chọn ở menu): tốc độ cá + số cá cùng lúc ----------
+type Difficulty = "easy" | "medium" | "hard";
+const DIFFICULTY: Record<Difficulty, { speedMul: number; intervalMul: number; maxFish: number }> = {
+  easy: { speedMul: 0.7, intervalMul: 1.5, maxFish: 3 },
+  medium: { speedMul: 1, intervalMul: 1, maxFish: 5 },
+  hard: { speedMul: 1.35, intervalMul: 0.7, maxFish: 7 },
+};
+// Làn bơi của cá: cá mới chỉ xuất hiện ở làn còn trống gần mép phải, để cá
+// không đè lên nhau che mất chữ. 6 làn, cách nhau 64px (cá bob ±8px).
+const LANE_Y = [70, 134, 198, 262, 326, 390];
 
 type Screen = "menu" | "playing" | "paused" | "over";
 
@@ -203,6 +219,11 @@ export default function VocabGame({
   const [topicSel, setTopicSel] = useState<Topic | "all">("all");
   const levelSelRef = useRef<Level>(levelSel);
   const topicSelRef = useRef<Topic | "all">(topicSel);
+  const [difficultySel, setDifficultySel] = useState<Difficulty>("medium");
+  const difficultySelRef = useRef<Difficulty>("medium");
+  // Popup kết thúc: danh sách từ thu gọn mặc định (5 từ), bấm "Xem thêm" mới mở.
+  const [showAllCorrect, setShowAllCorrect] = useState(false);
+  const [showAllMissed, setShowAllMissed] = useState(false);
 
   const setScreen = (s: Screen) => {
     screenRef.current = s;
@@ -306,15 +327,42 @@ export default function VocabGame({
     }
     return s.wordPool[s.poolIndex++];
   };
-  const fishSpeed = () => 30 + g.current.level * 7 + Math.random() * 18;
-  const spawnInterval = () => Math.max(900, 2400 - g.current.level * 160);
+  const fishSpeed = () =>
+    (30 + g.current.level * 7 + Math.random() * 18) * DIFFICULTY[difficultySelRef.current].speedMul;
+  const spawnInterval = () =>
+    Math.max(900, 2400 - g.current.level * 160) * DIFFICULTY[difficultySelRef.current].intervalMul;
+  // Chọn làn cho cá mới: ưu tiên làn chưa có cá ở gần mép phải (cá vừa xuất
+  // hiện) để chữ không bị đè lên nhau; hết làn trống thì chọn làn có con cá
+  // đã bơi xa mép phải nhất (ít có khả năng bị đuổi kịp nhất).
+  const pickSpawnY = (): number => {
+    const s = g.current;
+    const laneOf = (y: number) =>
+      Math.max(0, Math.min(LANE_Y.length - 1, Math.round((y - LANE_Y[0]) / 64)));
+    const busy = new Set<number>();
+    for (const f of s.fishes) {
+      if (f.x > W - 320) busy.add(laneOf(f.baseY));
+    }
+    const free = LANE_Y.map((_, i) => i).filter((i) => !busy.has(i));
+    if (free.length > 0) return LANE_Y[free[Math.floor(Math.random() * free.length)]];
+    let bestLane = 0;
+    let bestX = Infinity;
+    for (let i = 0; i < LANE_Y.length; i++) {
+      let minX = Infinity;
+      for (const f of s.fishes) if (laneOf(f.baseY) === i) minX = Math.min(minX, f.x);
+      if (minX < bestX) {
+        bestX = minX;
+        bestLane = i;
+      }
+    }
+    return LANE_Y[bestLane];
+  };
   const spawnFish = () => {
     const s = g.current;
     let v = nextWord();
     const minLen = Math.min(3 + s.level, 9);
     for (let tries = 0; tries < 5 && v.word.replace(/ /g, "").length < minLen; tries++)
       v = nextWord();
-    const y = 60 + Math.random() * (H - 200);
+    const y = pickSpawnY();
     s.fishes.push({
       vocab: v,
       x: W + 90,
@@ -339,7 +387,9 @@ export default function VocabGame({
 
     s.spawnTimer -= dt * 1000;
     if (s.spawnTimer <= 0) {
-      spawnFish();
+      // Giới hạn số cá cùng lúc theo mức độ (trước đây không giới hạn nên cá
+      // dồn lại che chữ); chưa đủ số lượng mới sinh thêm.
+      if (s.fishes.length < DIFFICULTY[difficultySelRef.current].maxFish) spawnFish();
       s.spawnTimer = spawnInterval();
     }
 
@@ -871,6 +921,8 @@ export default function VocabGame({
     s.startTime = Date.now();
     s.elapsedMs = 0;
     setFinalStats(null);
+    setShowAllCorrect(false);
+    setShowAllMissed(false);
     setSaveStatus("idle");
     setStreak(null);
     setScreen("playing");
@@ -1066,6 +1118,40 @@ export default function VocabGame({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Danh sách từ ở popup kết thúc: thu gọn mặc định chỉ 5 từ để popup ngắn
+  // lại, nút Chơi lại + quảng cáo bên dưới nhìn thấy ngay không cần cuộn.
+  // Bấm "Xem thêm" thì mở hết, danh sách tự cuộn trong (max-height) để
+  // popup không dài ra đẩy quảng cáo khỏi màn hình.
+  const renderGoList = (words: VocabWord[], showAll: boolean, setShowAll: (v: boolean) => void) => {
+    const COLLAPSED_COUNT = 5;
+    const visible = showAll ? words : words.slice(0, COLLAPSED_COUNT);
+    return (
+      <>
+        <ul className={`go-word-list${showAll ? " go-word-list-expanded" : ""}`}>
+          {visible.map((v) => (
+            <li key={v.word}>
+              <Link href={`/tu-vung/${v.level.toLowerCase()}/${wordSlug(v.word)}`}>
+                <b>{v.word}</b> — {v.meaning}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {words.length > COLLAPSED_COUNT && (
+          <button
+            type="button"
+            className="go-more"
+            onClick={() => setShowAll(!showAll)}
+            aria-expanded={showAll}
+          >
+            {showAll
+              ? `▴ ${t("showLessWords")}`
+              : `▾ ${t("showMoreWords", { n: words.length - COLLAPSED_COUNT })}`}
+          </button>
+        )}
+      </>
+    );
+  };
+
   const onHiddenInput = () => {
     const el = inputRef.current;
     if (!el) return;
@@ -1184,6 +1270,25 @@ export default function VocabGame({
                 </select>
               </label>
             </div>
+            <div className="difficulty">
+              <span className="difficulty-label">{t("difficulty")}:</span>
+              <div className="difficulty-btns" role="group" aria-label={t("difficulty")}>
+                {(["easy", "medium", "hard"] as Difficulty[]).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={difficultySel === d ? "diff-active" : ""}
+                    aria-pressed={difficultySel === d}
+                    onClick={() => {
+                      setDifficultySel(d);
+                      difficultySelRef.current = d;
+                    }}
+                  >
+                    {DIFFICULTY_ICON[d]} {DIFFICULTY_NAMES[locale][d]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <button className="btn btn-big" type="button" onClick={startGame}>
               ▶ {t("startGame")}
             </button>
@@ -1253,15 +1358,7 @@ export default function VocabGame({
                   {finalStats.correct.length === 0 ? (
                     <p className="go-empty">{t("noCorrect")}</p>
                   ) : (
-                    <ul className="go-word-list">
-                      {finalStats.correct.map((v) => (
-                        <li key={v.word}>
-                          <Link href={`/tu-vung/${v.level.toLowerCase()}/${wordSlug(v.word)}`}>
-                            <b>{v.word}</b> — {v.meaning}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    renderGoList(finalStats.correct, showAllCorrect, setShowAllCorrect)
                   )}
                 </section>
                 <section>
@@ -1271,15 +1368,7 @@ export default function VocabGame({
                   {finalStats.missed.length === 0 ? (
                     <p className="go-empty">{t("noMissed")}</p>
                   ) : (
-                    <ul className="go-word-list">
-                      {finalStats.missed.map((v) => (
-                        <li key={v.word}>
-                          <Link href={`/tu-vung/${v.level.toLowerCase()}/${wordSlug(v.word)}`}>
-                            <b>{v.word}</b> — {v.meaning}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    renderGoList(finalStats.missed, showAllMissed, setShowAllMissed)
                   )}
                 </section>
               </div>
