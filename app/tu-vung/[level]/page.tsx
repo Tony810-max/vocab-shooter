@@ -107,6 +107,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
             </span>
           ))}{" "}
           • <Link href="/tu-vung">{t("allWords", { n: VOCAB.length })}</Link> •{" "}
+          <Link href="/tu-vung/kho-tu">{t("vocabBankTitle")}</Link> •{" "}
           <Link href="/">{t("playNow")}</Link>
         </p>
       </section>

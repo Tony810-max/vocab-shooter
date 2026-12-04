@@ -485,6 +485,38 @@ body {
   color: #ffe14d;
 }
 
+/* Kho từ vựng (/tu-vung/kho-tu): ô tìm kiếm + bộ lọc trình độ/chủ đề. */
+.bank-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+.bank-controls input[type="search"] {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 1rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+}
+.bank-controls input[type="search"]::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+.bank-controls select {
+  padding: 10px 12px;
+  font-size: 1rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+}
+.bank-controls select option {
+  color: #111;
+}
+
 .word-table {
   width: 100%;
   border-collapse: collapse;

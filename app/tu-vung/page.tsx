@@ -45,6 +45,10 @@ export default async function VocabIndexPage() {
         </p>
       </div>
 
+      <p>
+        <Link href="/tu-vung/kho-tu">🔍 {t("vocabBankBrowse", { n: VOCAB.length })}</Link>
+      </p>
+
       {LEVELS.map((level) => {
         const words = getWordsByLevel(level);
         const label =

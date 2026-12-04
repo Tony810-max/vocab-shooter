@@ -154,6 +154,15 @@ const vi = {
   viewAllLevel: "Xem tất cả {n} từ {level}",
   allWords: "Tất cả {n} từ",
   otherLevels: "Trình độ khác",
+  // Kho từ vựng (trang /tu-vung/kho-tu)
+  vocabBankTitle: "Kho từ vựng",
+  vocabBankSearch: "Tìm từ tiếng Anh hoặc nghĩa tiếng Việt…",
+  vocabBankAllLevels: "Tất cả trình độ",
+  vocabBankAllTopics: "Tất cả chủ đề",
+  vocabBankResults: "{n} từ",
+  vocabBankNoResults: "Không tìm thấy từ nào — thử từ khóa khác.",
+  vocabBankShowMore: "Xem thêm",
+  vocabBankBrowse: "Kho từ vựng — tìm kiếm tất cả {n} từ",
 } as const;
 
 const en: Record<keyof typeof vi, string> = {
@@ -288,6 +297,14 @@ const en: Record<keyof typeof vi, string> = {
   viewAllLevel: "View all {n} {level} words",
   allWords: "All {n} words",
   otherLevels: "Other levels",
+  vocabBankTitle: "Vocabulary bank",
+  vocabBankSearch: "Search an English word or Vietnamese meaning…",
+  vocabBankAllLevels: "All levels",
+  vocabBankAllTopics: "All topics",
+  vocabBankResults: "{n} words",
+  vocabBankNoResults: "No words found — try another keyword.",
+  vocabBankShowMore: "Show more",
+  vocabBankBrowse: "Vocabulary bank — search all {n} words",
 };
 
 export const DICT: Record<Locale, Record<DictKey, string>> = { vi, en };
