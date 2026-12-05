@@ -4,6 +4,7 @@ import { Be_Vietnam_Pro } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
+import { GoogleTagManagerBody, GoogleTagManagerHead } from "@/components/GoogleTagManager";
 import JsonLd from "@/components/JsonLd";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import SiteHeader, { SiteHeaderFallback } from "@/components/SiteHeader";
@@ -74,8 +75,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <link rel="preconnect" href="https://googleads.g.doubleclick.net" />
           </>
         )}
+        {/* Google Tag Manager: container GTM-P6J4LNV7, tải trên mọi trang. */}
+        <GoogleTagManagerHead />
       </head>
       <body className={beVietnamPro.className}>
+        <GoogleTagManagerBody />
         {/* GA4: chỉ tải khi đã set NEXT_PUBLIC_GA_MEASUREMENT_ID. */}
         <GoogleAnalytics />
         <JsonLd data={webApplicationJsonLd()} />

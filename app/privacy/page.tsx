@@ -6,7 +6,7 @@ export const metadata = pageMetadata({
   // " | Vocab Shooter — Xạ thủ bắn từ vựng" (trước đây bị lặp tên 2 lần).
   title: "Chính sách bảo mật",
   description:
-    "Chính sách bảo mật của Vocab Shooter: game không thu thập thông tin cá nhân, điểm cao nhất chỉ lưu trên trình duyệt của bạn. Thông tin về Google AdSense và cookie.",
+    "Chính sách bảo mật của Vocab Shooter: game không thu thập thông tin cá nhân, điểm cao nhất chỉ lưu trên trình duyệt của bạn. Thông tin về Google AdSense, Google Tag Manager / Analytics và cookie.",
   canonical: "/privacy",
 });
 
@@ -47,13 +47,25 @@ export default function PrivacyPage() {
         trên/dưới, hai bên game) — không có quảng cáo trong game.
       </p>
 
-      <h2>3. Liên kết bên ngoài</h2>
+      <h2>3. Google Tag Manager và thống kê truy cập</h2>
+      <p>
+        Trang này sử dụng <b>Google Tag Manager</b> (container GTM-P6J4LNV7) để quản lý các thẻ đo
+        lường, trong đó có <b>Google Analytics 4</b>. Google có thể thu thập dữ liệu sử dụng ẩn danh
+        như số lượt truy cập, trang đã xem và thời gian sử dụng — không kèm tên, email hay thông tin
+        nhận dạng cá nhân của bạn. Bạn có thể tắt tính năng này bằng tiện ích{" "}
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">
+          Google Analytics Opt-out
+        </a>
+        .
+      </p>
+
+      <h2>4. Liên kết bên ngoài</h2>
       <p>
         Trang có thể chứa liên kết tới trang web khác (ví dụ: GitHub). Chúng tôi không chịu trách
         nhiệm về nội dung hay chính sách bảo mật của các trang đó.
       </p>
 
-      <h2>4. Trẻ em</h2>
+      <h2>5. Trẻ em</h2>
       <p>Trò chơi phù hợp với mọi lứa tuổi và không thu thập dữ liệu từ trẻ em.</p>
 
       <hr />
@@ -86,17 +98,29 @@ export default function PrivacyPage() {
         never inside the game.
       </p>
 
-      <h2>3. External links</h2>
+      <h2>3. Google Tag Manager and analytics</h2>
+      <p>
+        This site uses <b>Google Tag Manager</b> (container GTM-P6J4LNV7) to manage measurement
+        tags, including <b>Google Analytics 4</b>. Google may collect anonymous usage data such as
+        page views and time spent on the site — without your name, email or any personally
+        identifying information. You can opt out with the{" "}
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">
+          Google Analytics Opt-out add-on
+        </a>
+        .
+      </p>
+
+      <h2>4. External links</h2>
       <p>
         The site may link to other websites (e.g. GitHub). We are not responsible for their content
         or privacy practices.
       </p>
 
-      <h2>4. Children</h2>
+      <h2>5. Children</h2>
       <p>The game is suitable for all ages and collects no data from children.</p>
 
       <p>
-        <em>Cập nhật lần cuối / Last updated: 02/12/2026</em>
+        <em>Cập nhật lần cuối / Last updated: 05/12/2026</em>
       </p>
       <p>
         <Link href="/">← Quay lại game / Back to game</Link>
