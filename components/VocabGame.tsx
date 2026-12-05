@@ -1034,6 +1034,20 @@ export default function VocabGame({
     }
   };
 
+  // Về menu từ màn hình tạm dừng: dọn cá/đạn/hiệu ứng của ván đang chơi rồi
+  // hiện lại menu (chọn trình độ/chủ đề/mức độ). Ván sau bấm Bắt đầu sẽ
+  // reset điểm/tim từ đầu trong startGame.
+  const goToMenu = () => {
+    const s = g.current;
+    s.fishes = [];
+    s.bullets = [];
+    s.particles = [];
+    s.popups = [];
+    s.target = null;
+    s.lastCaught = null;
+    setScreen("menu");
+  };
+
   const toggleMute = () => {
     g.current.muted = !g.current.muted;
     setMuted(g.current.muted);
@@ -1311,6 +1325,9 @@ export default function VocabGame({
             </button>
             <button className="btn" type="button" onClick={startGame}>
               ↻ {t("restartGame")}
+            </button>
+            <button className="btn" type="button" onClick={goToMenu}>
+              🏠 {t("backToMenu")}
             </button>
           </div>
         )}
